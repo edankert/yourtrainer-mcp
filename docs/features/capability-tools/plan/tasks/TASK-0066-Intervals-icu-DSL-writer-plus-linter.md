@@ -3,14 +3,15 @@ type: "[[task]]"
 id: TASK-0066
 aliases: ["TASK-0066"]
 title: "intervals.icu DSL writer + linter — build_intervals_icu_dsl_from_intent + lint_intervals_icu_dsl"
-status: backlog
+status: done
 phase: "[[PHASE-001-Initial-Launch]]"
-owner: unassigned
+owner: user:edwin
 created: 2026-06-01
 updated: 2026-06-01
 source: ["external: ../your-trainer/docs/features/FEAT-0083-IntervalsIcuIntegration.md"]
 implements: ["[[FEAT-0004]]"]
 fixes: []
+tests: ["[[TST-0015]]"]
 effort: M
 ---
 
@@ -41,10 +42,19 @@ DSL token coverage required for v1:
   per Your Trainer's [[external: ../your-trainer/docs/requirements/REQ-0189-IntervalsIcuHrZoneViaDsl.md]].
 - Cadence tokens: `Ncad` / `Ncad-Ncad`. Optional, emitted when
   `cadence_target` present.
-- Repeats: `Nx ( … )` blocks, nested.
+- Repeats: see the grammar-form note below.
 - Duration units: `Ns`, `Nm`, `Nh` (whichever is most compact for
   the duration).
 - Warmup / cooldown framed with `- Warmup` / `- Cooldown` labels.
+
+> **Grammar-form decision (implementation).** This stub paraphrased
+> repeats as inline `Nx ( … )`, but the canonical example in
+> [[external: ../your-trainer/docs/requirements/REQ-0189-IntervalsIcuHrZoneViaDsl.md]]
+> uses the **indented bullet form** — `- Nx` followed by two-space-
+> indented child steps. We implemented REQ-0189's indented form (it is
+> the authoritative grammar and the shape the Kotlin parser consumes);
+> the writer reproduces that example byte-for-byte (TST-0015). Repeat
+> groups nest.
 
 Deterministic: same input → byte-identical DSL across runs.
 
@@ -86,22 +96,25 @@ Kotlin for offline-capable tap-to-ride from cached workouts. The
 
 ## Acceptance
 
-- [ ] `build_intervals_icu_dsl_from_intent` JSON schema for input
-      documented; output schema documented.
-- [ ] All listed token classes round-trip cleanly through a parse →
-      build → parse pipeline (using a reference DSL parser; the Your
-      Trainer Kotlin parser provides the reference fixtures).
-- [ ] HR-Zone intents emit `ZN HR` tokens, not power-percent
-      (verifies REQ-0189 on the writer side).
-- [ ] Power intents emit `N%` / `N-N%` tokens, not zone names.
-- [ ] Deterministic: same intent → byte-identical DSL across runs.
-- [ ] `lint_intervals_icu_dsl` returns structured `findings`
-      matching the existing linter shape; covers the v1 check list
-      above.
-- [ ] Hermetic unit tests for both tools — no network.
-- [ ] Stateless: no per-call state retained between invocations.
-- [ ] Both tools registered in the MCP capability catalogue +
-      documented in `INTEGRATION.md`.
+- [x] `build_intervals_icu_dsl_from_intent` reuses the documented
+      `build_workout_from_intent` intent shape (input); output schema
+      `{ format, description, summary }` documented in the tool docstring.
+- [~] Token classes verified by the writer test matrix (TST-0015). The
+      full **parse → build → parse** round-trip against the reference
+      DSL parser stays a **cross-repo handoff**: the Kotlin parser
+      (Your Trainer FEAT-0083) owns the reference fixtures, so the
+      round-trip assertion lives app-side. Tracked in Out of scope.
+- [x] HR-Zone intents emit `ZN HR` tokens (verifies REQ-0189 on the
+      writer side) — byte-identical canonical example in TST-0015.
+- [x] Power intents emit `N%` / `N-N%` tokens, not zone names.
+- [x] Deterministic: same intent → byte-identical DSL across runs.
+- [x] `lint_intervals_icu_dsl` returns structured `findings`
+      (`{severity, code, message}`) matching the existing linter shape;
+      covers the v1 check list above.
+- [x] Hermetic unit tests for both tools — no network (TST-0015).
+- [x] Stateless: no per-call state retained between invocations.
+- [x] Both tools registered in the MCP capability catalogue (39 tools)
+      + documented in `INTEGRATION.md`.
 
 ## Out of scope
 

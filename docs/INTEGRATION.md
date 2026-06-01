@@ -105,7 +105,8 @@ machine, or point at your **self-hosted HTTP** URL.
 
 **Workout authoring** — `build_workout_from_intent`, `decompose_workout`,
 `scale_workout`, `lint_workout`, `workout_difficulty`, `app_acceptance_check`,
-`read_fit_workout`.
+`read_fit_workout`, `build_intervals_icu_dsl_from_intent`,
+`lint_intervals_icu_dsl`.
 
 **Ride / training analysis** — `inspect_activity_file`, `analyze_ride`,
 `training_load`, `recovery_time`, `batch_inspect`, `detect_file`.

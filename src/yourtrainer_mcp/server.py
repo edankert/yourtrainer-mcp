@@ -29,6 +29,7 @@ from . import (
     content,
     fit_workout,
     health,
+    intervals_icu,
     library,
     registry,
     route,
@@ -288,6 +289,61 @@ def lint_workout(document: str, source_format: str) -> dict:
     src = source_format.lower()
     workout = wk.from_zwo(document) if src == "zwo" else wk.from_ytw(document)
     findings = wk.lint_workout(workout)
+    return attach_attribution({"findings": findings, "count": len(findings)})
+
+
+@tool
+def build_intervals_icu_dsl_from_intent(intent: dict) -> dict:
+    """Convert a structured workout intent into an intervals.icu description-DSL string (TASK-0066).
+
+    Renders the same Your Trainer ``workout-intent`` shape accepted by
+    ``build_workout_from_intent`` (``name``, ``warmup``, ``intervals`` with
+    repeat groups, ``cooldown``; ``workout_type`` POWER or HR_ZONE) into the
+    indented step DSL used by intervals.icu workout descriptions, e.g.::
+
+        - Warmup 10m Z1 HR
+        - 5x
+          - 3m Z4 HR
+          - 2m Z2 HR
+        - Cooldown 5m Z1 HR
+
+    POWER workouts emit ``N%`` / ``N-N%`` (ramp) targets; HR_ZONE workouts emit
+    ``Z{n} HR``. Optional ``cadence_target`` becomes a trailing ``Ncad`` token.
+    Deterministic: the same intent always renders byte-identical DSL. The reverse
+    parse (DSL → workout) stays in the Your Trainer app and is out of scope here.
+
+    Args:
+        intent: The workout-intent object (see ``build_workout_from_intent``).
+    """
+    workout = wk.build_workout(intent)
+    dsl = intervals_icu.build_dsl(workout)
+    payload = {
+        "format": "intervals_icu_dsl",
+        "description": dsl,
+        "summary": {
+            "name": workout.name,
+            "workout_type": workout.workout_type,
+            "total_duration_s": workout.total_duration_s(),
+        },
+    }
+    return attach_attribution(payload)
+
+
+@tool
+def lint_intervals_icu_dsl(description: str) -> dict:
+    """Sanity-check an intervals.icu description-DSL string before publish (TASK-0066).
+
+    Validates step structure (two-space indentation, ``- `` bullets, ``Nx``
+    repeat headers), duration tokens (``Ns``/``Nm``/``Nh``), power (``N%``/
+    ``N-N%``), HR-zone (``Z1``–``Z5``) and cadence (``Ncad``) tokens, flagging
+    unparsable lines, missing/zero durations, out-of-range zones, implausible
+    power/cadence, and degenerate ramps. Returns ``findings`` (each
+    ``{severity, code, message}``) and a ``count``.
+
+    Args:
+        description: The intervals.icu DSL text to check.
+    """
+    findings = intervals_icu.lint_dsl(description)
     return attach_attribution({"findings": findings, "count": len(findings)})
 
 
