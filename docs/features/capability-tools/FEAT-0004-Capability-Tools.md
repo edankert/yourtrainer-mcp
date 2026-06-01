@@ -11,7 +11,7 @@ updated: 2026-05-27
 source: []
 goal: "Build the narrow set of cycling-data tools that LLMs genuinely cannot do alone. Binary FIT read/write (Garmin SDK-backed), time-series calculations (NP/IF/TSS, peak power curves), workout-from-structured-intent builders, app-acceptance checkers, structure linters, and batch operations. Together with the FEAT-0001 knowledge registry, this gives LLMs full domain capability without us duplicating text-to-text conversion work the LLM does natively."
 requirements: []
-tasks: ["[[TASK-0019]]", "[[TASK-0020]]", "[[TASK-0021]]", "[[TASK-0022]]", "[[TASK-0023]]", "[[TASK-0024]]", "[[TASK-0025]]", "[[TASK-0026]]", "[[TASK-0027]]", "[[TASK-0028]]", "[[TASK-0033]]", "[[TASK-0035]]", "[[TASK-0036]]", "[[TASK-0037]]", "[[TASK-0046]]", "[[TASK-0047]]", "[[TASK-0050]]", "[[TASK-0051]]", "[[TASK-0052]]", "[[TASK-0053]]", "[[TASK-0054]]"]
+tasks: ["[[TASK-0019]]", "[[TASK-0020]]", "[[TASK-0021]]", "[[TASK-0022]]", "[[TASK-0023]]", "[[TASK-0024]]", "[[TASK-0025]]", "[[TASK-0026]]", "[[TASK-0027]]", "[[TASK-0028]]", "[[TASK-0033]]", "[[TASK-0035]]", "[[TASK-0036]]", "[[TASK-0037]]", "[[TASK-0046]]", "[[TASK-0047]]", "[[TASK-0050]]", "[[TASK-0051]]", "[[TASK-0052]]", "[[TASK-0053]]", "[[TASK-0054]]", "[[TASK-0066]]"]
 release: ""
 related: []
 tests: []

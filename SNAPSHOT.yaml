@@ -35,7 +35,7 @@ counters:
   REQ: 0
   REL: 0
   RISK: 4
-  TASK: 65
+  TASK: 66
   TST: 14
   WF: 0
 
@@ -217,6 +217,12 @@ items:
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/mcp-hosting/plan/tasks/TASK-0065-Activity-file-tools-accept-base64-alongside-path-for-mobile.md"
       parent: "FEAT-0002"
+    TASK-0066:
+      title: "intervals.icu DSL writer + linter — build_intervals_icu_dsl_from_intent + lint_intervals_icu_dsl. Two new stateless capability tools that the Your Trainer app's intervals.icu publish path depends on (FEAT-0083 Phase 2D). Writer converts structured intent → intervals.icu description DSL with Z*-HR tokens for HR-Zone workouts (preserves Your Trainer REQ-0189), %FTP for power workouts. Linter sanity-checks DSL before publish. Parse direction stays Kotlin-only in the Your Trainer app — see TASK-0066 § 'Why this lives here, not in the app'."
+      status: backlog
+      phase: "[[PHASE-001-Initial-Launch]]"
+      path: "docs/features/capability-tools/plan/tasks/TASK-0066-Intervals-icu-DSL-writer-plus-linter.md"
+      parent: "FEAT-0004"
     TASK-0025:
       title: "Workout structure linter (domain-aware static analysis)"
       status: done
