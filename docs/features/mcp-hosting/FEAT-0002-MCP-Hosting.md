@@ -3,11 +3,11 @@ type: "[[feature]]"
 id: FEAT-0002
 aliases: ["FEAT-0002"]
 title: "MCP server + VPS hosting (both layers)"
-status: backlog
+status: in-progress
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-26
-updated: 2026-05-27
+updated: 2026-07-05
 source: []
 goal: "Deploy and operate the MCP server that exposes FEAT-0001's knowledge-registry tools AND FEAT-0004's capability tools through a single endpoint at mcp.your-applications.com/your-trainer. Self-hosted on Edwin's VPS. Reliable uptime, low operational overhead, monitorable, reproducible from infrastructure-as-code."
 requirements: []

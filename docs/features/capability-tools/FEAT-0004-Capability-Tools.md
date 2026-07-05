@@ -3,11 +3,11 @@ type: "[[feature]]"
 id: FEAT-0004
 aliases: ["FEAT-0004"]
 title: "Cycling capability tools (binary + math + linting)"
-status: backlog
+status: in-progress
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-27
-updated: 2026-05-27
+updated: 2026-07-05
 source: []
 goal: "Build the narrow set of cycling-data tools that LLMs genuinely cannot do alone. Binary FIT read/write (Garmin SDK-backed), time-series calculations (NP/IF/TSS, peak power curves), workout-from-structured-intent builders, app-acceptance checkers, structure linters, and batch operations. Together with the FEAT-0001 knowledge registry, this gives LLMs full domain capability without us duplicating text-to-text conversion work the LLM does natively."
 requirements: []

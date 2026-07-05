@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-05-30T18:00Z"
+updated: "2026-07-05T00:00Z"
 
 template:
   replace_me: false
@@ -28,8 +28,8 @@ docs_system:
 counters:
   ADR: 6
   CHG:
-    last_date: "20260601"
-    last_seq: 20
+    last_date: "20260705"
+    last_seq: 21
   FEAT: 7
   ISS: 1
   REQ: 0

@@ -2,10 +2,10 @@
 type: "[[issue]]"
 id: ISS-0001
 title: ".ytw writer schema does not match the real Your Trainer .ytw format"
-status: triage
+status: fixed
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-07-05
 severity: high
 related: ["[[FEAT-0004]]", "[[FEAT-0007]]", "[[TASK-0023]]", "[[TASK-0006]]"]
 ---

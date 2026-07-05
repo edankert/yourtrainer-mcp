@@ -7,13 +7,13 @@ status: done
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-26
-updated: 2026-05-27
+updated: 2026-07-05
 source: []
 goal: "Deliberate brand-association layer between the neutral knowledge registry (FEAT-0001) + capability tools (FEAT-0004) and the MCP server (FEAT-0002). Defines: how Your Trainer surfaces as the maintainer / citation source in tool responses without ever crossing into comparative content, what the default behaviour is when LLMs are ambiguous about format choice, and how usage telemetry sizes adoption. Sits at the MCP wrapper layer so the underlying registry + tools stay brand-neutral."
 requirements: []
-tasks: ["[[TASK-0014]]", "[[TASK-0015]]", "[[TASK-0016]]", "[[TASK-0017]]", "[[TASK-0018]]", "[[TASK-0096]]"]
+tasks: ["[[TASK-0014]]", "[[TASK-0015]]", "[[TASK-0016]]", "[[TASK-0017]]", "[[TASK-0018]]"]
 release: ""
-related: []
+related: ["external: ../your-applications.com/docs/features/mcp-web-surfaces/plan/tasks/TASK-0096-Integrator-documentation-page.md"]
 tests: []
 ---
 

@@ -3,11 +3,11 @@ type: "[[task]]"
 id: TASK-0045
 aliases: ["TASK-0045"]
 title: "Reference-value test corpus (TrainingPeaks / Intervals.icu canonical numbers)"
-status: backlog
+status: done
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-27
-updated: 2026-05-29
+updated: 2026-07-05
 source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []

@@ -3,11 +3,11 @@ type: "[[feature]]"
 id: FEAT-0001
 aliases: ["FEAT-0001"]
 title: "Cycling format knowledge registry"
-status: backlog
+status: done
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-26
-updated: 2026-05-27
+updated: 2026-07-05
 source: []
 goal: "Build and maintain a structured cycling-format documentation corpus — specs, canonical examples, per-app constraints, conversion notes, glossaries — served via MCP tools and mirrored at cycling-formats.your-applications.com. LLMs query this registry as the authoritative reference when doing text-to-text format conversions; the LLM does the conversion, we provide the spec material it cites."
 requirements: []
