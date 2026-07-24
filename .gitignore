@@ -14,3 +14,6 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 node_modules/
+
+# project-os-cockpit runtime state (agent handshake/discovery)
+.cockpit/
