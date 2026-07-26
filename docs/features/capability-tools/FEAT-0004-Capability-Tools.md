@@ -3,7 +3,7 @@ type: "[[feature]]"
 id: FEAT-0004
 aliases: ["FEAT-0004"]
 title: "Cycling capability tools (binary + math + linting)"
-status: in-progress
+status: doing
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-27

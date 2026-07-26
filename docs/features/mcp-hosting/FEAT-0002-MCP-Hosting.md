@@ -3,7 +3,7 @@ type: "[[feature]]"
 id: FEAT-0002
 aliases: ["FEAT-0002"]
 title: "MCP server + VPS hosting (both layers)"
-status: in-progress
+status: doing
 phase: "[[PHASE-001-Initial-Launch]]"
 owner: unassigned
 created: 2026-05-26

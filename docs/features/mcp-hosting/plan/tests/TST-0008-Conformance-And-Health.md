@@ -19,6 +19,8 @@ artifacts: ["tests/test_conformance.py", "tests/test_health.py", "src/yourtraine
 evidence: ["118 passed; 31 tools listed over the in-memory MCP client"]
 last_run: "2026-05-29"
 related: ["[[ADR-0001]]"]
+last_verified: 2026-05-29
+
 ---
 
 # MCP conformance + health-metrics suite

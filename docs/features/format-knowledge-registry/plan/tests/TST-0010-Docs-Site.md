@@ -19,6 +19,8 @@ artifacts: ["tests/test_docs_site.py", "src/yourtrainer_mcp/docs_site.py", "scri
 evidence: ["142 passed (full suite); 10-page site generated"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Docs-site generator suite

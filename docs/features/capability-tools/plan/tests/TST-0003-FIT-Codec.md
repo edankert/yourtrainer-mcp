@@ -19,6 +19,8 @@ artifacts: ["tests/test_fit.py", "src/yourtrainer_mcp/fit.py", "src/yourtrainer_
 evidence: ["46 passed (full suite); fitparse cross-check parses our bytes"]
 last_run: "2026-05-29"
 related: ["[[ADR-0001]]"]
+last_verified: 2026-05-29
+
 ---
 
 # FIT codec round-trip + FIT-activity read suite

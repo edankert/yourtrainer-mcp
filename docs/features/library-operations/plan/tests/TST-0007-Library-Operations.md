@@ -19,6 +19,8 @@ artifacts: ["tests/test_library.py", "src/yourtrainer_mcp/library.py"]
 evidence: ["118 passed (full suite)"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Library operations suite

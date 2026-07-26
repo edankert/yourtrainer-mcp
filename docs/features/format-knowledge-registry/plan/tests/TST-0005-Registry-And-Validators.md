@@ -19,6 +19,8 @@ artifacts: ["tests/test_registry.py", "src/yourtrainer_mcp/registry.py", "src/yo
 evidence: ["92 passed (full suite); 9 spec files ship in the built wheel"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Knowledge registry corpus + validators suite

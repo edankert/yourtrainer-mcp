@@ -19,6 +19,8 @@ artifacts: ["tests/test_route.py", "tests/test_anonymize.py", "tests/test_workfl
 evidence: ["107 passed (full suite), Python 3.13.13"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Rider workflows suite

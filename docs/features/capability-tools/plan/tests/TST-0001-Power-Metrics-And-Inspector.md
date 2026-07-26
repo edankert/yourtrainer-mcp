@@ -19,6 +19,8 @@ artifacts: ["tests/test_power.py", "tests/test_activity.py", "tests/test_attribu
 evidence: ["26 passed in 0.58s (Python 3.13.13, local)"]
 last_run: "2026-05-29"
 related: ["[[ADR-0003]]", "[[ADR-0001]]"]
+last_verified: 2026-05-29
+
 ---
 
 # NP/IF/TSS + activity-inspector unit suite

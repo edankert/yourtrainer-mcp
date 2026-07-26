@@ -17,6 +17,8 @@ artifacts: ["tests/test_intervals_icu.py", "src/yourtrainer_mcp/intervals_icu.py
 evidence: ["226 passed (full suite); REQ-0189 canonical example renders byte-identically; both tools clean over the MCP client"]
 last_run: "2026-06-01"
 related: []
+last_verified: 2026-06-01
+
 ---
 
 # intervals.icu DSL writer + linter

@@ -19,6 +19,8 @@ artifacts: ["tests/test_training_load.py", "tests/test_analysis.py", "tests/test
 evidence: ["74 passed (full suite), Python 3.13.13"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Training-load, ride-analytics, detection & batch suite

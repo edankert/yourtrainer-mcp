@@ -17,6 +17,8 @@ artifacts: ["tests/test_activity_input.py", "src/yourtrainer_mcp/activity.py", "
 evidence: ["213 passed (full suite); base64 inspect over the MCP client -> TSS 100"]
 last_run: "2026-05-31"
 related: ["[[ADR-0005]]"]
+last_verified: 2026-05-31
+
 ---
 
 # Activity tools: path | base64 alternation

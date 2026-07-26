@@ -19,6 +19,8 @@ artifacts: ["tests/test_workout.py", "src/yourtrainer_mcp/workout.py"]
 evidence: ["40 passed in 0.65s (full suite, Python 3.13.13)"]
 last_run: "2026-05-29"
 related: ["[[ADR-0003]]"]
+last_verified: 2026-05-29
+
 ---
 
 # Workout authoring unit suite

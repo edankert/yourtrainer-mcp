@@ -62,7 +62,7 @@ items:
       path: "docs/features/attribution-citation/FEAT-0003-Attribution-Citation-Policy.md"
     FEAT-0004:
       title: "Cycling capability tools (binary + math + linting)"
-      status: in-progress
+      status: doing
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/capability-tools/FEAT-0004-Capability-Tools.md"
     FEAT-0001:
@@ -77,7 +77,7 @@ items:
       path: "docs/features/library-operations/FEAT-0006-Library-Operations.md"
     FEAT-0002:
       title: "MCP server + VPS hosting (both layers)"
-      status: in-progress
+      status: doing
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/mcp-hosting/FEAT-0002-MCP-Hosting.md"
     FEAT-0005:

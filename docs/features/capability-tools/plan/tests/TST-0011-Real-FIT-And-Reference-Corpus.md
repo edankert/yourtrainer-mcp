@@ -19,6 +19,8 @@ artifacts: ["tests/test_fit_real_files.py", "tests/test_reference_corpus.py", "t
 evidence: ["153 passed; real ride NP 301.05 W agreed by 3 independent paths"]
 last_run: "2026-05-29"
 related: ["[[TST-0003]]"]
+last_verified: 2026-05-29
+
 ---
 
 # Real-world FIT files + NP/IF/TSS reference corpus

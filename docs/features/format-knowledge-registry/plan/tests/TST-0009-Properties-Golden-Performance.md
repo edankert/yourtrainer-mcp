@@ -19,6 +19,8 @@ artifacts: ["tests/test_properties.py", "tests/test_golden.py", "tests/test_perf
 evidence: ["137 passed (full suite); benchmark sub-3ms on 1h inputs"]
 last_run: "2026-05-29"
 related: []
+last_verified: 2026-05-29
+
 ---
 
 # Property-based, golden-file & performance suite

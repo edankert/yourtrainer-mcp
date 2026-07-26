@@ -17,6 +17,8 @@ artifacts: ["tests/test_statelessness.py", "docs/PRIVACY.md"]
 evidence: ["198 passed (full suite); 6 statelessness assertions"]
 last_run: "2026-05-29"
 related: ["[[RISK-0001]]"]
+last_verified: 2026-05-29
+
 ---
 
 # Statelessness / privacy invariant suite

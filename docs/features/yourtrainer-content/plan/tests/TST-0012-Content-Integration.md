@@ -17,6 +17,8 @@ artifacts: ["tests/test_content.py", "src/yourtrainer_mcp/content.py", "tests/fi
 evidence: ["191 passed; live website fetch returns 26 workouts"]
 last_run: "2026-05-29"
 related: ["[[ADR-0006]]"]
+last_verified: 2026-05-29
+
 ---
 
 # Your Trainer content integration suite
