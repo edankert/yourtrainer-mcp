@@ -54,7 +54,7 @@ focus:
       - "external: ../your-trainer/docs/features/FEAT-0086-McpIntegrationForAiFeatures.md"
 
 items:
-  # Pruned 38 terminal item(s) by retention policy (ADR-0018); the notes remain the archive.
+  # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
     FEAT-0003:
       title: "Trojan-horse adoption layer (citation-source framing)"
@@ -156,7 +156,7 @@ items:
       path: "docs/features/mcp-hosting/plan/tasks/TASK-0064-Verify-statelessness.md"
       parent: "FEAT-0002"
     TASK-0065:
-      title: "Activity-file tools accept base64 alongside path (mobile / hosted compatibility) — inspect_activity_file / analyze_ride / analyze_route / adherence_scorecard each gain a document_base64 alternation alongside the existing path arg; ADR-0005 amended to list the two missing tools (analyze_route + adherence_scorecard.activity_path) and to record the 'exactly one of {path, base64}' canonical shape. Bulk tools (index_library / batch_inspect / library_statistics) stay path-only by design. Unblocks upstream your-trainer TASK-0613 (per-ride NP/IF/TSS/peak-power/decoupling) + TASK-0615 (adherence scorecard). Surfaced 2026-05-30 during your-trainer FEAT-0086 integration."
+      title: "Activity-file tools accept base64 alongside path (mobile / hosted compatibility) — inspect_activity_file / analyze_ride / analyze_route / adherence_scorecard"
       status: done
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/mcp-hosting/plan/tasks/TASK-0065-Activity-file-tools-accept-base64-alongside-path-for-mobile.md"
