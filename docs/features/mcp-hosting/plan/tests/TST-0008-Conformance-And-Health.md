@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0042]]"]
 scope: feature
-kind: automated
 level: integration
 entrypoint: "pytest -q tests/test_conformance.py tests/test_health.py"
 requirements: []

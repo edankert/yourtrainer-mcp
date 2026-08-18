@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0029]]"]
 scope: feature
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_route.py tests/test_anonymize.py tests/test_workflows.py"
 requirements: []

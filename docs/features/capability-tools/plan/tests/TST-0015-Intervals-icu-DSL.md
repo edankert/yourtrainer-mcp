@@ -8,7 +8,6 @@ created: 2026-06-01
 updated: 2026-06-01
 source: ["[[TASK-0066]]"]
 scope: feature
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_intervals_icu.py"
 features: ["[[FEAT-0004]]"]

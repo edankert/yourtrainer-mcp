@@ -8,7 +8,6 @@ created: 2026-05-31
 updated: 2026-05-31
 source: ["[[TASK-0065]]"]
 scope: feature
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_activity_input.py"
 features: ["[[FEAT-0002]]"]

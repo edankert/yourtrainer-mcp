@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0020]]"]
 scope: feature
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_fit.py"
 requirements: []

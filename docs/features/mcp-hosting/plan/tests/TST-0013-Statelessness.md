@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0064]]"]
 scope: system
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_statelessness.py"
 features: ["[[FEAT-0002]]", "[[FEAT-0003]]"]

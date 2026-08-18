@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0041]]"]
 scope: system
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_properties.py tests/test_golden.py tests/test_performance.py"
 requirements: []

@@ -8,7 +8,6 @@ created: 2026-05-29
 updated: 2026-05-29
 source: ["[[TASK-0027]]"]
 scope: feature
-kind: automated
 level: unit
 entrypoint: "pytest -q tests/test_training_load.py tests/test_analysis.py tests/test_detect.py tests/test_batch.py"
 requirements: []
