@@ -19,6 +19,7 @@ This repo is the **MCP server + cycling format-tools library** maintained by the
 - ADR conventions: tools/instructions/DECISIONS.md
 - Ownership rules: tools/instructions/OWNERSHIP.md
 - Obsidian conventions: tools/instructions/OBSIDIAN.md
+- Writing clearly (prose, commit messages, replies): tools/instructions/WRITING.md
 - Handoff/recovery: tools/instructions/HANDOFF.md
 - Hook contracts: tools/instructions/HOOKS.md
 - Testing conventions: tools/instructions/TESTING.md
