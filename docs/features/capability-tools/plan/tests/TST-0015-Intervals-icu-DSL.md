@@ -5,7 +5,7 @@ title: "intervals.icu DSL writer + linter suite (REQ-0189 byte-identical) — TA
 status: passing
 owner: user:edwin
 created: 2026-06-01
-updated: 2026-06-01
+updated: 2026-08-31
 source: ["[[TASK-0066]]"]
 scope: feature
 level: unit
@@ -13,10 +13,10 @@ entrypoint: "pytest -q tests/test_intervals_icu.py"
 features: ["[[FEAT-0004]]"]
 tasks: ["[[TASK-0066]]"]
 artifacts: ["tests/test_intervals_icu.py", "src/yourtrainer_mcp/intervals_icu.py", "src/yourtrainer_mcp/server.py"]
-evidence: ["226 passed (full suite); REQ-0189 canonical example renders byte-identically; both tools clean over the MCP client"]
-last_run: "2026-06-01"
+evidence: ["226 passed (full suite); REQ-0189 canonical example renders byte-identically; both tools clean over the MCP client", "Re-run 2026-08-31 to clear a TEST-STALE gate: `.venv/bin/python -m pytest -q tests/test_intervals_icu.py` -> 13 passed in 1.01s. Only the declared entrypoint was run, not the full suite."]
+last_run: "2026-08-31"
 related: []
-last_verified: 2026-06-01
+last_verified: 2026-08-31
 
 ---
 
