@@ -8,17 +8,14 @@ created: 2026-01-27
 updated: 2026-01-27
 source: []
 scope: feature
-level: system
+level: system       # values: tools/instructions/TAXONOMY.md, `level` (tests)
 entrypoint: ""
-command: ""          # runnable check; when set, `status` is written by the runner, never by hand (ADR-0010)
+command: ""         # a runnable check; when set, the note records no verdict (tools/instructions/STATUSES.md, [[test]]; ADR-0025)
 last_verified: ""    # manual tests only (no `command:`) — date the procedure was last performed; goes stale
-requirements: []
-features: []
-issues: []
+covers: []           # THE verification link (ADR-0032): [[FEAT-...]] / [[ISS-...]] / [[REQ-...]]. One direction, one encoding.
+issues: []           # context only — what this test VERIFIES goes in covers:
 tasks: []
 artifacts: []
-evidence: []
-last_run: ""
 adequacy: ""
 mutation_score: ""
 reviewed_by: ""
@@ -26,6 +23,9 @@ review_date: ""
 review_verdict: ""
 review_round: ""
 related: []
+# level: acceptance only; delete on an executable test. Fields explained in SCHEMAS.md, test.md ("Acceptance fields").
+area: ""             # the human grouping, one walk's worth of related checks; the verdict lives in the release ledger, not here (ADR-0037)
+after: []            # optional: checks that should have passed before this one is walked; orders the walk sheet and gates nothing (tools/instructions/TESTING.md, "The walk", rule 4)
 ---
 
 # <Test>
@@ -33,7 +33,23 @@ related: []
 ## Purpose
 <What does this test verify?>
 
-> **Status is evidence, not intent.** `ready` means defined but not yet executed — that is the state a new test note is created in. A test with a `command:` has its `status` written by `tools/scripts/run-tests.py` from the exit code; hand-editing it is a validator error. A test without one is manual: keep `last_verified:` current, because a stale manual test stops satisfying the verification gate.
+> **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
+
+<!-- level: acceptance ONLY — delete these four headings on any other test, and delete Procedure/Expected results below on an acceptance check. The shape and the reason are stated once in tools/instructions/TESTING.md, "A check is walkable by a stranger". -->
+
+## Setup
+<The state the walk needs, and *the cheapest way to reach it*. If a developer toggle, a mock, or a bundled fixture produces the state, name it. This is the line that decides whether the check ever gets walked.>
+
+## Steps
+1. <Numbered, one action each, in the order a person performs them.>
+
+## Expect
+- <What must be observable, one line per assertion, in the words the surface uses. A code symbol may follow the observable name; it may not replace it.>
+
+## Not this check
+- <The boundary. What a reader might reasonably think this covers, and which check actually covers it.>
+
+<!-- end of the acceptance-only block. Provenance — where the check came from, what migration moved it, which audit split it out — goes BELOW the procedure under its own heading, or into frontmatter. It is about the note, not about the walk. -->
 
 ## Procedure
 - <step-by-step>

@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
-"""Migrate a repo's note + snapshot status vocabulary to the ADR-0008 taxonomy.
+"""Migrate a repo's note + snapshot status vocabulary to the current taxonomy.
 
-ADR-0008 ("States must earn their keep", as amended 2026-07-25) collapsed the
-project-os status taxonomy from 64 declared values to 53. This script rewrites
-the values that changed, in note frontmatter and in the matching SNAPSHOT.yaml
-entries, so the two never disagree mid-migration.
+This is the fleet's one status-migration tool, covering every vocabulary
+decision taken so far. Adding a decision means adding its rows to MAPPING
+rather than writing a second script — the rewrite machinery below (block
+*and* inline snapshot styles, note frontmatter, the drift report) is the
+part that is easy to get subtly wrong, and having two copies of it is how
+one of them silently falls behind.
+
+* **ADR-0008** ("States must earn their keep", amended 2026-07-25) collapsed
+  the taxonomy from 64 declared values to 53.
+* **ADR-0012** (2026-07-26) removed the four hyphenated values: `in-progress`
+  and `rolled-back` merged into the `doing` and `reverted` that already meant
+  the same thing; `in-review` and `wont-fix` were renamed to `review` and
+  `declined`.
+
+The script rewrites values in note frontmatter and in the matching
+SNAPSHOT.yaml entries, so the two never disagree mid-migration.
+
+**What it deliberately does not touch:** the vocabulary *surfaces* — a repo's
+`tools/instructions/STATUSES.md` and its validator's ALLOWED_STATUS. Those
+arrive by template sync, and a migration script editing them would let a repo
+drift from the template it is supposed to be following. Run the sync, then run
+this. If you migrate before syncing, the repo's own validator will reject the
+new values and tell you so.
 
 Design constraints, in priority order:
 
@@ -84,6 +103,26 @@ MAPPING: dict[tuple[str, str], str] = {
     # --- decisions ---
     ("adr", "rejected"): "superseded",
     ("decision", "rejected"): "superseded",
+
+    # ---------------------------------------------------------------
+    # ADR-0012 (2026-07-26): status values carry no hyphens.
+    # Two merges into values that already existed, two renames. None of
+    # these change whether an item reads as complete, so none is FLAGGED.
+    # ---------------------------------------------------------------
+    ("feature", "in-progress"): "doing",       # merge: `doing` already meant this
+    ("feature", "in-review"): "review",        # rename
+    ("issue", "wont-fix"): "declined",         # rename
+    ("release", "rolled-back"): "reverted",    # merge: `reverted` already meant this
+    # Types that carried a hyphenated value only by drift. Cheap to map,
+    # and leaving them out would strand a note the vocabulary now rejects.
+    ("task", "in-progress"): "doing",
+    ("task", "in-review"): "review",
+    ("requirement", "in-review"): "review",
+    ("plan", "in-progress"): "active",
+    ("phase", "in-progress"): "active",
+    ("risk", "wont-fix"): "closed",
+    ("test", "in-review"): "ready",
+    ("change", "rolled-back"): "reverted",
 }
 
 #: Mappings that change whether an item reads as complete. Reported separately;
@@ -231,7 +270,7 @@ def migrate_snapshot(root: Path, write: bool, note_types: dict[str, str]):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Migrate status vocabulary to the ADR-0008 taxonomy.")
+    ap = argparse.ArgumentParser(description="Migrate status vocabulary to the current taxonomy (ADR-0008, ADR-0012).")
     ap.add_argument("--repo-root", default=".", help="Repo root (default: cwd)")
     ap.add_argument("--write", action="store_true", help="Apply changes (default: dry run)")
     ap.add_argument("--quiet", action="store_true", help="Only print the summary")
