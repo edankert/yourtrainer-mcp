@@ -61,31 +61,37 @@ items:
       status: done
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/attribution-citation/FEAT-0003-Attribution-Citation-Policy.md"
+      tasks: [TASK-0014, TASK-0015, TASK-0016, TASK-0017, TASK-0018]
     FEAT-0004:
       title: "Cycling capability tools (binary + math + linting)"
       status: doing
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/capability-tools/FEAT-0004-Capability-Tools.md"
+      tasks: [TASK-0019, TASK-0020, TASK-0021, TASK-0022, TASK-0023, TASK-0024, TASK-0025, TASK-0026, TASK-0027, TASK-0028, TASK-0033, TASK-0035, TASK-0036, TASK-0037, TASK-0046, TASK-0047, TASK-0050, TASK-0051, TASK-0052, TASK-0053, TASK-0054, TASK-0066]
     FEAT-0001:
       title: "Cycling format knowledge registry"
       status: done
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/format-knowledge-registry/FEAT-0001-Format-Knowledge-Registry.md"
+      tasks: [TASK-0001, TASK-0002, TASK-0003, TASK-0004, TASK-0005, TASK-0006, TASK-0007, TASK-0041, TASK-0045]
     FEAT-0006:
       title: "Cycling library-aware operations"
       status: done
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/library-operations/FEAT-0006-Library-Operations.md"
+      tasks: [TASK-0038, TASK-0039, TASK-0040, TASK-0049]
     FEAT-0002:
       title: "MCP server + VPS hosting (both layers)"
       status: doing
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/mcp-hosting/FEAT-0002-MCP-Hosting.md"
+      tasks: [TASK-0008, TASK-0009, TASK-0010, TASK-0011, TASK-0012, TASK-0013, TASK-0042, TASK-0043, TASK-0044, TASK-0064, TASK-0065]
     FEAT-0005:
       title: "Cycling rider workflow tools"
       status: done
       phase: "[[PHASE-001-Initial-Launch]]"
       path: "docs/features/rider-workflows/FEAT-0005-Rider-Workflows.md"
+      tasks: [TASK-0029, TASK-0030, TASK-0031, TASK-0032, TASK-0034, TASK-0048]
     FEAT-0007:
       title: "Your Trainer content integration (workout library + AI skills + manual)"
       status: done
