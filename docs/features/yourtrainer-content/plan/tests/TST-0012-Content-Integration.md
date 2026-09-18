@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0012
 title: "Your Trainer content integration suite (library/skills/manual)"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0059]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q tests/test_content.py"
+command: "pytest -q tests/test_content.py"
 features: ["[[FEAT-0007]]"]
 tasks: ["[[TASK-0059]]", "[[TASK-0060]]", "[[TASK-0061]]", "[[TASK-0062]]"]
 artifacts: ["tests/test_content.py", "src/yourtrainer_mcp/content.py", "tests/fixtures/website/"]

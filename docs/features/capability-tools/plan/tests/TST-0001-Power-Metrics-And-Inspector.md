@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0001
 title: "NP/IF/TSS + activity-inspector unit suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0021]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q"
+command: "pytest -q"
 requirements: []
 features: ["[[FEAT-0004]]", "[[FEAT-0001]]", "[[FEAT-0003]]"]
 issues: []

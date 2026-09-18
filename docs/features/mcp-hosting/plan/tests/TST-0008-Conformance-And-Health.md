@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0008
 title: "MCP conformance + health-metrics suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0042]]"]
 scope: feature
 level: integration
 entrypoint: "pytest -q tests/test_conformance.py tests/test_health.py"
+command: "pytest -q tests/test_conformance.py tests/test_health.py"
 requirements: []
 features: ["[[FEAT-0002]]", "[[FEAT-0003]]"]
 issues: []

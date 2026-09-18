@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0009
 title: "Property-based, golden-file & performance suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0041]]"]
 scope: system
 level: unit
 entrypoint: "pytest -q tests/test_properties.py tests/test_golden.py tests/test_performance.py"
+command: "pytest -q tests/test_properties.py tests/test_golden.py tests/test_performance.py"
 requirements: []
 features: ["[[FEAT-0001]]", "[[FEAT-0004]]", "[[FEAT-0002]]"]
 issues: []

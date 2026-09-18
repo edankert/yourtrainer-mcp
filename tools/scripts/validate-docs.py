@@ -13,7 +13,7 @@ TRACEABILITY.md define by convention:
   5. Link-graph integrity: every ID referenced from snapshot relationship
      fields or note frontmatter resolves to a snapshot item or a note file.
   6. Verification invariant: no item may hold a terminal status
-     (task done, issue closed, feature done) unless
+     (task done, issue fixed, feature done) unless
      every linked TST-* is status: passing — or the note carries an explicit
      recorded waiver (frontmatter key: verification_waiver).
   7. Deferral invariants (STATUSES.md "Deferral and re-adoption"): deferred
@@ -30,13 +30,18 @@ TRACEABILITY.md define by convention:
      `implements:` names at most one feature (REQ-OWNER); and a feature may not
      be done while a requirement naming it has unresolved criteria
      (FEATURE-REQ).
-  9. Phase closure (STATUSES.md `[[phase]]`): a phase that is done/superseded has
+  9. Reverse links (PARENT-BACKLINK): a task or issue naming a feature as
+     `parent:` is named back by that feature in `tasks:` / `fixes:` / `issues:`.
+     A relationship declared on one end only is invisible to every other gate.
+     Its companion SNAPSHOT-MEMBERSHIP checks the other copy of the same list:
+     `items.features.*.tasks` must agree with the feature note's `tasks:`.
+ 10. Phase closure (STATUSES.md `[[phase]]`): a phase that is done/superseded has
      no unresolved note naming it in `phase:` (PHASE-CHILDREN), and a done phase
      has every exit criterion ticked-with-evidence or reconciled (PHASE-BOXES).
      The table of statuses that count as resolved is itself checked against the
      allowed taxonomy, so a rename cannot land in one table and not the other
      (STATUS-TABLE).
- 10. Grandfathering: items already violating a gate when that gate was promoted
+ 11. Grandfathering: items already violating a gate when that gate was promoted
      to error are listed in tools/GRANDFATHERED.yaml and report as warnings.
      Everything else errors immediately — there is no date-based exemption.
 
@@ -48,12 +53,13 @@ parser that supports the constrained YAML subset SNAPSHOT.yaml uses
 """
 
 import argparse
+import datetime
 import re
 import sys
 from pathlib import Path
 
-ID_PREFIXES = ("ADR", "DES", "FEAT", "ISS", "PHASE", "REQ", "RISK", "REL",
-               "TASK", "TST", "WF")
+ID_PREFIXES = ("ADR", "CHK", "DES", "FEAT", "ISS", "PHASE", "REQ", "RISK",
+               "REL", "SUR", "TASK", "TST", "WF")
 ID_RE = re.compile(r"\b(%s)-(\d{2,})\b" % "|".join(ID_PREFIXES))
 
 COLLECTION_TYPE = {
@@ -68,6 +74,8 @@ COLLECTION_TYPE = {
     "changes": {"change"},
     "decisions": {"adr", "decision"},
     "designs": {"design"},
+    #: A place in the product a check's `area:` names ([[TASK-0514]]).
+    "surfaces": {"surface"},
     "releases": {"release"},
 }
 
@@ -95,6 +103,11 @@ ALLOWED_STATUS = {
     # that, and this one adds none.
     "design": {"draft", "proposed", "accepted", "implemented", "superseded",
                "cancelled"},
+    #: **A surface is not *done*** ([[TASK-0514]]): it exists until the product
+    #: stops having it. `retired` says the place is gone; `superseded` says
+    #: another surface took it over. No new vocabulary -- ADR-0008 collapsed 64
+    #: values to 53 and a new type is not a reason to reopen that.
+    "surface": {"active", "retired", "superseded"},
     # `decision` is an accepted alias for `adr` -- COLLECTION_TYPE has mapped
     # decisions to {"adr", "decision"} all along, but ALLOWED_STATUS never
     # carried the alias. Found by the type-table check added for ISS-0014; one
@@ -103,14 +116,78 @@ ALLOWED_STATUS = {
     # type out of an unordered set, so it fired by hash seed (6/12 measured).
     # ISS-0015 replaced that pick with a union check.
     "decision": {"proposed", "accepted", "superseded"},
-    "test": {"ready", "passing", "failing"},
-    "release": {"draft", "released", "reverted"},
+    # ADR-0031 (project-os-cockpit): the `check` type folds into `test`, and
+    # `level: acceptance` carries the distinction. Three values became six, and
+    # the two additions are what keep the merge safe rather than being a
+    # convenience:
+    #
+    #   `active`  -- where an acceptance test RESTS. It is in neither
+    #               REVIEW_SETTLED_STATUSES nor the Run obligation's states, so
+    #               a 669-note population reaches neither the review gate nor a
+    #               badge. That is the same construction the `check` type used,
+    #               kept after the type itself is gone: the gates are keyed on
+    #               statuses this population does not hold.
+    #   `retired` -- terminal, and the only removal (TESTING.md: "Nothing
+    #               removes a check"). It also closes
+    #               ISS-0178, which sat `deferred` because a test whose subject
+    #               was deleted had no honest status: leave it `passing` and it
+    #               claims to verify a deleted surface; delete it and
+    #               LIFECYCLE.md forbids that.
+    #
+    # `draft` joins for symmetry with the type it absorbed; every one of the
+    # three already existed elsewhere in the vocabulary, which is the bar
+    # `check` itself was held to.
+    "test": {"draft", "active", "ready", "passing", "failing", "retired"},
+    # RETIRED by ADR-0031 -- the `check` type folded into `test` at
+    # `level: acceptance`. The row survives only so that a repo which has not
+    # yet run the merge migration still validates: eight of the twelve repos
+    # carry no checks at all, and the three that did are migrated. Remove it
+    # once no `type: "[[check]]"` note exists in any repo the template serves.
+    #
+    # The construction it protected is preserved on the merged type and
+    # asserted by ACCEPTANCE-STATUS rather than left implicit: the gates are
+    # keyed on statuses an acceptance test does not hold.
+    "check": {"draft", "active", "retired"},
+    # `abandoned` is a release that was prepared and will not ship. The state
+    # existed before the word did: `your-trainer`'s REL-0013 held v2.1.7 at
+    # `draft` for 23 days (created 2026-08-16, measured 2026-09-08) with
+    # `superseded_by:` naming its successor, so
+    # every surface that counts open releases counted it and every reader had
+    # to work out from the successor link that it was over. Terminal, and the
+    # note is kept deliberately -- it is the only record of why a version
+    # number was skipped.
+    "release": {"draft", "released", "reverted", "abandoned"},
     # `plan` is consumed by validate_plan_notes through load_allowed_status(). It
     # belongs in the defaults like every other type: without it, a repo whose
     # STATUSES.md lacks a `[[plan]]` section gets an empty allowed set and
     # PLAN-STATE flags every plan it finds (STATUSES.md `[[plan]]`).
     "plan": {"draft", "active", "done", "superseded"},
+    # Standing material -- a directory signpost, an API description, the
+    # glossary. Neither has a lifecycle: it is current, or it is deleted. These
+    # tables state what the corpus already writes rather than inventing a
+    # vocabulary (ISS-0124). Measured across all twelve fleet repos, 2026-08-14:
+    #
+    #   reference  206 `active`, 14 with no status
+    #   glossary    10 `active`, 0 with anything else
+    #
+    # One value each, and that single value carries information: it is the
+    # difference between "somebody maintains this" and a field left behind.
+    "reference": {"active", "deprecated"},
+    "glossary": {"active"},
 }
+
+#: Types whose notes legitimately carry NO `status:` at all (ISS-0124).
+#:
+#: One member, because one is what the fleet has. `glossary` was in this set for
+#: about ten minutes on the strength of a guess, and the check's first run
+#: reported project-os's own GLOSSARY.md carrying `status: active` -- so it moved
+#: to ALLOWED_STATUS above. `dashboard` was in it too and came out: it exists
+#: only as a template, which this walk excludes, so listing it would be a rule
+#: about a note that does not exist.
+#:
+#: A type here MAY be absent from ALLOWED_STATUS. What it may not be is
+#: *unknown*, which is the condition STATUS-TYPE reports.
+STATUS_FREE_TYPES = frozenset({"architecture"})
 
 #: Statuses that resolve a child's place in its phase's scope (PHASE-CHILDREN).
 #:
@@ -189,10 +266,112 @@ PLAN_FOLLOWS_FEATURE = {
 #: `(("tests", {"passing"}), ("changes", {"merged"}))` until ISS-0014 -- the
 #: last inline status collection in the file, and the one that falsified
 #: ISS-0013's "no inline status literal remains" claim.
+#: **`changes` left this table on 2026-08-12 (upstream ADR-0019).** Synced
+#: from the canonical script rather than edited here: `tools/scripts/` is
+#: template-owned, and the decision it implements lives in project-os-dev.
+#: The registry stopped counting the obligation a day earlier (ADR-0023),
+#: and the surface and the validator disagreed until this landed.
 REVIEW_SETTLED_STATUSES = {
     "tests": ("passing",),
-    "changes": ("merged",),
 }
+
+#: Statuses at which an acceptance test never sits, and therefore the exact
+#: gates ADR-0031 relies on staying off. `passing` is the review gate and the
+#: runner-only rule; `ready` is the obligation registry's `Run`. A note at
+#: `level: acceptance` holding either of these means the merge's central
+#: construction has failed -- and it fails silently, as several hundred rows
+#: arriving on a badge nobody can act on (ADR-0027). ACCEPTANCE-STATUS is an
+#: ERROR rather than a warning for that reason.
+ACCEPTANCE_FORBIDDEN_STATUSES = ("ready", "passing", "failing")
+
+
+#: A walked test's marks that count as settled -- the same three
+#: `acceptance.Item.settled` reads, named here because the validator does not
+#: import the cockpit package.
+_SETTLED_MARKS = ("done", "incomplete", "canceled", "x", "X", "/", "~", "-")
+#: The word half of the above — safe to strip and lowercase, unlike the
+#: characters, where surrounding space is a typo rather than formatting.
+_SETTLED_WORDS = ("done", "incomplete", "canceled")
+
+
+def _acceptance_is_settled(note_id, note_index):
+    """Whether a walked test's verdict settles it (ADR-0034).
+
+    The walked half of one rule: an executable test is settled when the runner
+    says `passing`; a walked one is settled when its `mark:` says so. Both
+    characters and words are read, because a repo that has not migrated its
+    vocabulary must keep gating correctly.
+    """
+    entry = note_index.get(note_id)
+    if not entry:
+        return False
+    fm = entry[1] or {}
+    if str(fm.get("command", "") or "").strip():
+        return str(fm.get("status", "") or "").strip() == "passing"
+    # **Never strip the character form.** `" x"` and `"x "` are the exact typos
+    # the row parser refuses to normalise, and stripping moved them from
+    # unrecognised-and-blocking to settled. `acceptance.normalise_mark` was
+    # fixed for this on 2026-08-18 and **this copy was not** — which is the copy
+    # that gates pre-commit and CI, so the fix landed everywhere except where it
+    # mattered most. Found by the second independent review.
+    raw = str(fm.get("mark", "") or "")
+    mark = raw.strip('"')
+    if mark not in _SETTLED_MARKS:
+        # A WORD may carry surrounding space (YAML scalars do); a CHARACTER may
+        # not, because a space beside it is a typo and not formatting.
+        word = mark.strip().lower()
+        mark = word if word in _SETTLED_WORDS else mark
+    return mark in _SETTLED_MARKS
+
+
+def _is_acceptance_test(note_id, note_index):
+    """True when `note_id` names a test at `level: acceptance`."""
+    entry = note_index.get(note_id)
+    if not entry:
+        return False
+    fm = entry[1] or {}
+    return str(fm.get("level", "") or "").strip().lower() == "acceptance"
+
+
+def _repo_has_an_acceptance_suite(note_index):
+    """Does this repo hold any acceptance check at all? ([[TASK-0523]])
+
+    The uncovered-feature rule is meaningless where there is nothing to cover
+    WITH. Measured across the twelve `SNAPSHOT.yaml`-bearing repos 2026-08-20:
+    **225** terminal features have no acceptance check under this rule, and
+    **only three repos hold a suite** -- so **86** of them sit in repos with
+    nothing to cover WITH, and firing there would scold them for not using a
+    mechanism they have never adopted. (86 is the stable figure: the fleet and
+    suite totals move under every commit, the nine no-suite repos do not.)
+    """
+    for _id, entry in (note_index or {}).items():
+        fm = (entry[1] if entry else None) or {}
+        if str(fm.get("level", "") or "").strip().lower() == "acceptance":
+            return True
+    return False
+
+
+def _features_covered_by_acceptance(note_index):
+    """Every `FEAT-*` named in the `covers:` of an acceptance check.
+
+    The reverse index, the direction [[ADR-0032]] settled on: the test names
+    what it covers, and nothing maintains a second copy on the feature.
+
+    **`level: acceptance` only, and that filter is load-bearing.** Dropping it
+    -- counting any note's `covers:` as coverage -- silences roughly a third of
+    the rule's findings by letting a unit test stand in for an acceptance
+    check, which is the reports-silence failure this rule exists to remove.
+    """
+    covered = set()
+    for _id, entry in (note_index or {}).items():
+        fm = (entry[1] if entry else None) or {}
+        if str(fm.get("level", "") or "").strip().lower() != "acceptance":
+            continue
+        for ref in (fm.get("covers") or []):
+            for match in re.finditer(r"FEAT-\d+", str(ref)):
+                covered.add(match.group(0))
+    return covered
+
 
 #: Test statuses that only the runner may write (TEST-FIELDS, ADR-0010).
 #: Inline until ISS-0013 -- the second round of review found it, which is the
@@ -212,6 +391,9 @@ METRIC_PREFIX_TYPE = {
     # `decisions_total` is a total (`allowed is None`) and the check `continue`d
     # before reaching the prefix. Every total metric was unguarded the same way.
     "ADR": "adr",
+    # `CHK` is retired (ADR-0031): acceptance checks are tests and their ids
+    # live in the `TST` space. The prefix stays in ID_PREFIXES so that a
+    # `[[CHK-0001]]` alias in an older note still resolves.
 }
 
 #: metric name -> (ID prefix, statuses counted). `None` means "count them all".
@@ -267,6 +449,10 @@ TERMINAL_TYPES = {
 OPEN_ISSUE_STATUSES = {"triage", "open"}
 
 FLAT_STATUS_TABLES = {
+    # Registered rather than exempted: every value in it IS a test status, and
+    # the point of the collection is that an acceptance test must not hold one.
+    # A typo here would silently disarm ADR-0031's central construction.
+    "ACCEPTANCE_FORBIDDEN_STATUSES": (ACCEPTANCE_FORBIDDEN_STATUSES, ("test",)),
     "RESOLVED_STATUSES": (RESOLVED_STATUSES, ("task", "feature")),
     "FEATURE_ACTIVE_STATUSES": (FEATURE_ACTIVE_STATUSES, ("feature",)),
     "CLOSED_PHASE_STATUSES": (CLOSED_PHASE_STATUSES, ("phase",)),
@@ -296,6 +482,23 @@ _CHECKED_TABLE_NAMES = frozenset({
 #: own coverage claim false in the same way ISS-0012 did. Type and case are not
 #: what makes something a status table.
 _NON_STATUS_COLLECTIONS = frozenset({
+    # ADR-0037: the acceptance LEDGER's outcome vocabulary, its reason-bearing
+    # subset, and how a result arrived. None is a status, and registering them
+    # as one would assert the opposite of what they exist to preserve: a
+    # verdict is an EVENT, deliberately outside the status vocabulary, which is
+    # what keeps 671 acceptance tests off the review gate and off a badge.
+    # Caught by this guard on the day they were added — the fourth time it has
+    # earned its keep.
+    # ADR-0039: SOURCE FILE SUFFIXES a JVM test class could live in. Not a
+    # status by any reading, and caught by this guard the moment the resolver
+    # landed -- the fifth time it has earned its keep, and the second time in
+    # one day that a collection added for a good reason was stopped from
+    # entering the status vocabulary by accident.
+    "_CMD_JVM_SUFFIXES",
+    "LEDGER_MARKS",
+    "LEDGER_NEEDS_REASON",
+    "LEDGER_METHODS",
+    "LEDGER_MOVED_FIELDS",
     "ID_PREFIXES",           # note ID prefixes
     "RELATIONSHIP_FIELDS",   # frontmatter field names
     # The registry's own bookkeeping. Named rather than exempted by identity:
@@ -303,6 +506,22 @@ _NON_STATUS_COLLECTIONS = frozenset({
     # exactly the mechanism that made an unregistered table invisible.
     "_CHECKED_TABLE_NAMES",
     "_NON_STATUS_COLLECTIONS",
+    # ISS-0124 / ISS-0163: note TYPES and frontmatter KEYS, not statuses.
+    # Both were caught by this very guard on the day they were added, which is
+    # the behaviour ISS-0012 and ISS-0013 paid for.
+    "STATUS_FREE_TYPES",
+    # ADR-0034: acceptance VERDICTS, not statuses. A walked test's verdict lives
+    # in `mark:` precisely so it is not a status -- which is the construction
+    # that keeps a suite of several hundred out of the review gate and off a
+    # badge -- so registering these as statuses would assert the opposite of the
+    # thing they exist to preserve. Caught by this guard on the day it was
+    # added, which is the third time it has earned its keep.
+    "_SETTLED_MARKS",
+    "_SETTLED_WORDS",
+    "MANUAL_DECLARATION_KEYS",
+    # File suffixes a design may show (DESIGN-ASSET, 2026-09-12). Caught by
+    # this guard on the day it was added, like the four above it.
+    "DESIGN_IMAGE_SUFFIXES",
 })
 
 
@@ -584,12 +803,45 @@ GRANDFATHER_FILE = "tools/GRANDFATHERED.yaml"
 #: 90-day ceiling means a stalled migration fails the build instead of dissolving
 #: back into permanent warning noise.
 PROMOTIONS = {
+    # ADR-0034's uniform gate: an acceptance test gates what it COVERS, like
+    # any other test. Measured on the day it shipped: 0 findings in three of
+    # the four suite repos and **6 in `your-sudoku`**, where FEAT-0025 is `done`
+    # and six checks covering it have never been walked. Those are true, and
+    # erroring on day one would take a green repo red for a rule it had no
+    # chance to satisfy -- ADR-0011 clause 3, and the reason TEST-ENTRYPOINT
+    # shipped the same way.
+    "VERIFY-ACCEPTANCE": "2026-11-20",
+    # ADR-0025 (project-os-dev): a test that carries a command: records no
+    # verdict; CI is the verdict. Measured by the independent review the day it
+    # shipped, 2026-09-03, with this check over the fleet's trees: 98 notes
+    # draw it (your-trainer 69, of which 67 are `active` carrying only an
+    # exit_code:; your-health 21; your-sudoku 4; project-os-dev 4 before it
+    # stripped them; project-os-cockpit 0). By status alone 29 carried
+    # passing/failing and 2 sat at ready. Erroring on day one would take four
+    # repos red for a rule their notes were written before -- ADR-0011 clause 3.
+    "COMMAND-VERDICT": "2026-12-02",
     "REVIEW": "2026-10-23",
     # Plans went unvalidated entirely until PLAN-STATE existed, so the
     # debt is pre-existing rather than newly introduced: 19 of 33 plans
     # in project-os-cockpit carry no status. Clause 3 forbids promoting
     # over debt, so this warns while the fleet is groomed.
     "PLAN-STATE": "2026-10-24",
+    # Added 2026-08-14 with TEST-ENTRYPOINT and STATUS-TYPE themselves --
+    # which shipped that morning as UNDATED warnings, under a comment
+    # claiming "a warning with a promotion date, per ADR-0011". The
+    # justification was written and the date was not, which is precisely the
+    # permanent-warning tier ADR-0011 exists to forbid: "a check with no
+    # cutover is promoted or deleted". Found by independent review the same
+    # day, in the change that cited the rule.
+    #
+    # 43 findings across five repos at introduction, none in the repo that
+    # had just fixed its own. 90 days is the ceiling clause 3 allows and the
+    # debt is real but bounded -- a `command:` or a `kind: manual` per note.
+    "TEST-ENTRYPOINT": "2026-11-12",
+    # 4 findings across three repos, and every one is a note type somebody
+    # invented without a status table. Cheaper to clear than TEST-ENTRYPOINT
+    # and dated the same day for one cutover rather than two.
+    "STATUS-TYPE": "2026-11-12",
     # ADR-0047 (project-os-dev): an issue says who reported it, and one that
     # waits on the owner states the question. Only issues created on or after
     # ISSUE_RULES_FROM are checked, so the fleet's existing issues are not
@@ -599,8 +851,17 @@ PROMOTIONS = {
     # the full 90 days ADR-0011 allows before it may error.
     "ISSUE-REPORTER": "2026-10-19",
     "ISSUE-QUESTION": "2026-12-17",
+    # Ported from project-os-cockpit with its ledger and frontmatter checks
+    # (project-os-dev FEAT-0037, TASK-0136). The cockpit had no findings; the
+    # fleet had debt on 2026-09-18: your-trainer 649 LEDGER-FIELD (notes still
+    # carrying verdict fields ADR-0037 moved into the ledger), 1 LEDGER-SEALED
+    # and 9 NOTE-FRONTMATTER; NOTE-FRONTMATTER also in your-health (5),
+    # project-os-dev (2), articles (1) and your-applications.com (1). Clause 3
+    # forbids promoting over debt, so they warn for the 90 days it allows.
+    "LEDGER-FIELD": "2026-12-17",
+    "LEDGER-SEALED": "2026-12-17",
+    "NOTE-FRONTMATTER": "2026-12-17",
 }
-
 
 #: Issues created before this date are not checked by ISSUE-REPORTER or
 #: ISSUE-QUESTION (ADR-0047 landed in the template on 2026-09-18).
@@ -623,7 +884,8 @@ def promotion_emit(report, gate, grandfathered, item_id):
     return report.error
 
 #: Default staleness window for MANUAL verification (ADR-0010 / REQ-0023).
-#: Overridable per repo via `verification.staleness_days` in SNAPSHOT.yaml.
+#: Stated for readers in tools/instructions/STATUSES.md, "Two things that are
+#: not statuses"; this is the implementation of that number.
 DEFAULT_STALENESS_DAYS = 90
 
 
@@ -656,6 +918,29 @@ def is_stale(fm, staleness_days):
     if d is None:
         return False
     return (_today() - d).days > staleness_days
+
+
+#: Frontmatter keys a corpus uses to say who runs a test. `kind:` is the one
+#: the template ships; the others are what real notes were found using.
+MANUAL_DECLARATION_KEYS = ("automation", "kind", "mode", "method")
+
+
+def _declares_manual(fm):
+    """True when a test note SAYS a person performs it (TEST-ENTRYPOINT).
+
+    Deliberately narrow: only an explicit declaration exempts a note. Silence
+    does not, because silence is what the gate exists to find -- a note that
+    declares nothing reads as automated everywhere else in the system and then
+    turns out to have no way to run.
+
+    The accepted spellings match what the corpus actually writes rather than one
+    canonical key, the same lesson ADR-0006 recorded: a check follows what is
+    written, not what it wishes were written.
+    """
+    for key in MANUAL_DECLARATION_KEYS:
+        if "manual" in str((fm or {}).get(key, "") or "").lower():
+            return True
+    return False
 
 
 def load_grandfathered(root):
@@ -717,8 +1002,21 @@ def compute_metric_counts(items, note_index, claimants=None):
         if claimed and claimed != nid:
             continue
         statuses.setdefault(nid, str((fm or {}).get("status", "") or ""))
+    # Acceptance tests are excluded from every metric (ADR-0030, carried into
+    # ADR-0031): *"a count of acceptance rows on the overview is a number
+    # nobody acts on"*. That refusal used to be free, because a check carried
+    # a `CHK-` prefix and no metric named it; the renumber into the `TST-`
+    # space undid it silently and `tests_total` went 43 -> 77 here, with the
+    # overview's *Tests passing* tile reading 40/77 instead of 40/43 -- and it
+    # would read ~18/597 in `your-trainer`. Found by independent review.
+    acceptance_ids = {
+        nid for nid, (_path, _fm) in (note_index or {}).items()
+        if str((_fm or {}).get("level", "") or "").strip().lower() == "acceptance"
+    }
     by_prefix = {}
     for the_id, status in statuses.items():
+        if the_id in acceptance_ids:
+            continue
         m = ID_RE.match(the_id)
         if m and m.group(1) in METRIC_PREFIXES:
             by_prefix.setdefault(m.group(1), []).append(status)
@@ -1084,6 +1382,336 @@ def validate_unregistered_notes(root, items, note_index, claimants, allowed_stat
 _BRIEF_PLACEHOLDER_RE = re.compile(r"REPLACE[ _-]?ME", re.IGNORECASE)
 
 
+def validate_decision_options(root, report):
+    """DECISION-OPTIONS — a decision's options can be read, or nobody can pick one.
+
+    Edwin, 2026-08-12, on a `proposed` ADR listing three options: *"why do I not
+    have a way to select an option? how can we make sure the LLM formats the
+    document correctly for me to be able to make these decisions?"*
+
+    A control can only offer what a document declares. Measured that day across
+    one corpus: three decisions carried an ``## Options`` section in **two**
+    different forms, because nothing had ever said which was right — and a form
+    the tool cannot read is a decision nobody can record an answer to.
+
+    Both observed forms are legal; what is checked is that the section can be
+    read **at all**:
+
+        1. **Label.** rationale…
+        ### 1. Label
+
+    An **error**, not a dated warning, and that is ADR-0011 applied rather than
+    ignored: the convention is new, so there is no fleet debt to grandfather,
+    and a check with nothing to migrate has no reason to warn first.
+    """
+    decisions_dir = root / "docs" / "decisions"
+    if not decisions_dir.is_dir():
+        return
+    for path in sorted(decisions_dir.glob("*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        body = text
+        if not re.search(r"(?m)^##\s+Options\s*$", body):
+            continue
+        options = _parse_decision_options(body)
+        rel = path.relative_to(root).as_posix()
+        if len(options) < 2:
+            report.error(
+                "DECISION-OPTIONS",
+                "%s has an `## Options` section that yields %d readable option(s); "
+                "a decision offering options must state each as `N. **Label.** …` "
+                "or `### N. Label` so the surface can offer them (%s)"
+                % (path.stem.split("-")[0] + "-" + path.stem.split("-")[1],
+                   len(options), rel),
+            )
+            continue
+        numbers = [o[0] for o in options]
+        if numbers != list(range(1, len(numbers) + 1)):
+            report.error(
+                "DECISION-OPTIONS",
+                "%s numbers its options %s; they must run 1..N so a recorded "
+                "choice means the same thing to every reader (%s)"
+                % (path.stem.split("-")[0] + "-" + path.stem.split("-")[1],
+                   numbers, rel),
+            )
+
+
+def _parse_decision_options(text):
+    """The validator's own reader — deliberately a second implementation.
+
+    `decisions.py` in the cockpit parses these for the surface. This one exists
+    so the *check* does not depend on the tool being installed, which is the
+    same reason the validator ships standalone at all.
+    """
+    out = []
+    inside = False
+    in_fence = False
+    for line in text.splitlines():
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if re.match(r"(?m)^##\s+Options\s*$", line):
+            inside = True
+            continue
+        if inside and re.match(r"^##\s+", line):
+            break
+        if not inside:
+            continue
+        stripped = line.strip()
+        m = re.match(r"^(\d+)\.\s+\*\*(.+?)\.?\*\*", stripped)
+        if m:
+            out.append((int(m.group(1)), m.group(2)))
+            continue
+        m = re.match(r"^###\s+(\d+)\.\s+(.+?)\s*$", stripped)
+        if m:
+            out.append((int(m.group(1)), m.group(2)))
+    return out
+
+
+#: Matched spans are invisible to readers, so they must be invisible to the
+#: check: the ADR template ships the rule-ADR block inside one of these, and a
+#: note keeping that comment is not a rule-ADR. Non-greedy; an unterminated
+#: `<!--` is malformed markdown and stays visible rather than being guessed at.
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+
+#: Only TST IDs are resolved out of `## Conformance` (REQ-0025). Deliberately
+#: narrower than ID_RE: the section legally names check codes (DECISION-RULE),
+#: type names and prose, and none of those may read as a dangling reference.
+_CONFORMANCE_TST_RE = re.compile(r"\bTST-(\d{2,})\b")
+
+
+def _decision_sections(text):
+    """H2 heading -> content lines, for a decision note's visible body.
+
+    Frontmatter, fenced code blocks and HTML comments are removed first: a
+    heading inside any of them is quotation, not structure. A `###` heading is
+    content of the section above it, not a boundary; an H1 ends the current
+    section without starting one. Duplicate headings pool their content.
+    """
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end != -1:
+            text = text[end + 4:]
+    text = _HTML_COMMENT_RE.sub("", text)
+    sections = {}
+    current = None
+    in_fence = False
+    for line in text.splitlines():
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = re.match(r"^##\s+(.+?)\s*$", line)
+        if m:
+            current = m.group(1)
+            sections.setdefault(current, [])
+            continue
+        if re.match(r"^#\s", line):
+            current = None
+            continue
+        if current is not None:
+            sections[current].append(line)
+    return sections
+
+
+def validate_decision_rule(root, items, note_index, report):
+    """DECISION-RULE — a rule-ADR names its domain and its conformance, or it binds nothing.
+
+    ADR-0023 (project-os-dev): a rule of the form *every member of DOMAIN
+    satisfies P* is recorded as an ordinary ADR carrying ``## Rule``,
+    ``## Domain`` and ``## Conformance`` — a section convention rather than a
+    new note kind (ADR-0022), with the ``## Rule`` heading's presence as the
+    marker. This check is that convention's named discharge, and ADR-0022 is
+    explicit that a convention without one is a preference.
+
+    Fires when **either** required section is missing or empty (REQ-0025),
+    because either omission alone produces a rule that binds nothing: with no
+    domain nothing says what the check must range over, and with no
+    conformance the rule is unenforced by construction — ISS-0005 measured
+    five such rules already living in the fleet as feature-less requirements,
+    "already effectively feature-exempt with no mechanism at all". And it
+    fires at **any** ADR status: a `proposed` rule binds nothing yet but is
+    malformed in exactly the same way, and a check that waited for `accepted`
+    would let every rule enter the corpus unexamined.
+
+    The parsing line, drawn deliberately (PLAN.md open question 2): only
+    ``TST-####`` tokens in ``## Conformance`` are resolved, and a dangling one
+    is an error. A validator check code (``DECISION-RULE``, ``REQ-BOXES``), a
+    type name ("the enum makes it unrepresentable") and plain prose are all
+    legal conformance and are never treated as references. A TST is
+    deliberately NOT required: a type that makes the violation unrepresentable
+    is the *strongest* discharge in ADR-0023's list, and demanding a test note
+    would push authors toward the weaker instrument (the ADR-0010 inversion).
+    Headings inside fenced code blocks and HTML comments do not count — the
+    ADR template ships the block commented, and the raw template must not arm
+    the check against its own output.
+
+    An **error from day one**, chosen against a counted violation set rather
+    than inherited (ADR-0011). Censused 2026-08-12 at landing: grep for
+    ``^## Rule`` over ``docs/decisions/*.md`` across all 12 repos under
+    ~/Dev/repos found exactly two notes carrying the heading — your-health
+    ADR-0020 and ADR-0021, the pilot pair — both with non-empty Domain and
+    Conformance and resolving TST references (TST-0018, TST-0019), plus one
+    non-hit (your-trainer ADR-0009's ``### Rules``, an H3 that is not the
+    marker). Zero violations means nothing to migrate, so per ADR-0021's
+    precedent a warning would be the permanent tier ADR-0011 forbids. No
+    PROMOTIONS entry and no GRANDFATHERED.yaml entries exist for this gate,
+    deliberately. The known cost, accepted in ADR-0023's consequences: a note
+    using ``## Rule`` casually, as prose scaffolding, is checked as a rule-ADR
+    and fails — that is the price of a section convention doing a type's job.
+    """
+    decisions_dir = root / "docs" / "decisions"
+    if not decisions_dir.is_dir():
+        return
+
+    def resolves(ref_id):
+        if ref_id in note_index:
+            return True
+        for coll in (items.values() if isinstance(items, dict) else []):
+            if isinstance(coll, dict) and ref_id in coll:
+                return True
+        return False
+
+    for path in sorted(decisions_dir.glob("*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        sections = _decision_sections(text)
+        if "Rule" not in sections:
+            continue
+        rel = path.relative_to(root).as_posix()
+        m = ID_RE.match(path.name)
+        label = "%s-%s" % (m.group(1), m.group(2)) if m else rel
+        for name, why in (
+            ("Domain", "a rule that does not name the set it ranges over cannot be conformed to"),
+            ("Conformance", "a rule with no named discharge is unenforced by construction"),
+        ):
+            lines = sections.get(name)
+            if lines is None:
+                report.error(
+                    "DECISION-RULE",
+                    "%s carries `## Rule` but no `## %s` section; %s "
+                    "(tools/instructions/DECISIONS.md, \"A decision that states "
+                    "a rule\") (%s)" % (label, name, why, rel),
+                )
+            elif not any(l.strip() for l in lines):
+                report.error(
+                    "DECISION-RULE",
+                    "%s carries `## Rule` but its `## %s` section is empty; %s "
+                    "(tools/instructions/DECISIONS.md, \"A decision that states "
+                    "a rule\") (%s)" % (label, name, why, rel),
+                )
+        conformance = sections.get("Conformance") or []
+        for tm in sorted(set(_CONFORMANCE_TST_RE.findall("\n".join(conformance)))):
+            tst_id = "TST-%s" % tm
+            if not resolves(tst_id):
+                report.error(
+                    "DECISION-RULE",
+                    "%s `## Conformance` names %s, which resolves to no snapshot "
+                    "item or note; a rule discharged by a test that does not "
+                    "exist is not discharged (%s)" % (label, tst_id, rel),
+                )
+
+
+def validate_base_status_filters(root, report):
+    """Every status literal in a shipped Obsidian view is a status that exists.
+
+    The defect this catches shipped for seven weeks and nobody saw it, because
+    a Bases view that matches nothing looks the same as a project with nothing
+    in flight: PHASE-0002 renamed the feature statuses `in-progress` and
+    `in-review` to `doing` and `review`, and `NAVIGATION.base` kept filtering on
+    the old names, so "Features (Open)" was empty in every repo in the fleet.
+
+    Mechanised under ADR-0026 because the drift sweep kept rediscovering this
+    class and a check can state it exactly: the filters hold quoted literals in
+    a known position, and the allowed set is the same one `load_allowed_status`
+    already reads out of STATUSES.md. Union across all types -- a view spans
+    types, so a value legal for any note type is legal here.
+    """
+    bases = root / "docs" / "__bases__"
+    if not bases.is_dir():
+        return
+    allowed = load_allowed_status(root)
+    every = set()
+    for values in allowed.values():
+        every |= set(values)
+    if not every:
+        return
+    for path in sorted(bases.glob("*.base")):
+        rel = path.relative_to(root)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if "status" not in line:
+                continue
+            # `status.containsAny("a", "b")` and `status != "a"` / `status == "a"`
+            literals = []
+            m = re.search(r"status(?:\.\w+)?\.containsAny\(([^)]*)\)", line)
+            if m:
+                literals += re.findall(r'"([\w-]+)"', m.group(1))
+            m = re.search(r"status\s*[!=]=\s*\"([\w-]+)\"", line)
+            if m:
+                literals.append(m.group(1))
+            unknown = [v for v in literals if v not in every]
+            if unknown:
+                report.error(
+                    "BASE-STATUS",
+                    "%s:%d filters on %s, which %s does not allow for any note type; "
+                    "a view filtering on a status that does not exist silently matches "
+                    "nothing (ADR-0026)"
+                    % (rel, lineno, ", ".join("`%s`" % u for u in unknown),
+                       "tools/instructions/STATUSES.md"),
+                )
+
+
+def validate_brief(root, report):
+    """BRIEF-PLACEHOLDER — the project says what it is, or says nothing.
+
+    ``LLM_BRIEF.md`` ships in every project-os repo describing itself as "the
+    machine-oriented project brief". Measured across the fleet on 2026-07-28:
+    **10 of 11 repos still carried ``Name: REPLACE ME``**, including the
+    template itself and a repo with 43 features. The single exception had been
+    created the previous day.
+
+    That file was not failing because nobody needed it. It was failing because
+    nothing ever showed it and nothing ever checked it — this validator
+    reported dangling links, drifted statuses and unresolved assets, and never
+    once noticed that eleven projects had not said what they are.
+
+    A **warning, deliberately**. Erroring would turn ten of eleven repos red
+    the moment it landed, and a gate that fails the whole fleet on day one
+    teaches people to disable the gate. It escalates when the fleet is filled
+    in — the dated-promotion shape ADR-0011 uses.
+
+    A missing brief is **silent**: not every repo adopts the convention, and
+    demanding one from a project that never had it is noise rather than a
+    finding.
+    """
+    brief = root / "LLM_BRIEF.md"
+    if not brief.is_file():
+        return
+    try:
+        text = brief.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return
+    hits = _BRIEF_PLACEHOLDER_RE.findall(text)
+    if hits:
+        report.warn(
+            "BRIEF-PLACEHOLDER",
+            "LLM_BRIEF.md still carries %d template placeholder(s); the brief "
+            "is what an agent reads to learn what this project IS, and an "
+            "unfilled one teaches it nothing (LLM_BRIEF.md)" % len(hits),
+        )
+
+
 def validate_review_and_issue_fields(note_index, grandfathered, report):
     """REVIEW-ROUND, ISSUE-REPORTER and ISSUE-QUESTION (ADR-0047).
 
@@ -1139,58 +1767,132 @@ def validate_review_and_issue_fields(note_index, grandfathered, report):
                 % (note_id, PROMOTIONS["ISSUE-QUESTION"]))
 
 
-def validate_brief(root, report):
-    """BRIEF-PLACEHOLDER — the project says what it is, or says nothing.
+def validate_release_contents(note_index, report):
+    """RELEASE-FEATURES — a release must name features that exist, by the name
+    they actually have.
 
-    ``LLM_BRIEF.md`` ships in every project-os repo describing itself as "the
-    machine-oriented project brief". Measured across the fleet on 2026-07-28:
-    **10 of 11 repos still carried ``Name: REPLACE ME``**, including the
-    template itself and a repo with 43 features. The single exception had been
-    created the previous day.
+    **A release note's `features:` is the record of what shipped, and nothing
+    read it.** Three mutants planted in that field on `your-trainer` all passed
+    a clean validator run, so a task closing with *"validate-docs.sh passes, so
+    every backfilled wikilink resolves to a real note"* had confirmed nothing.
 
-    That file was not failing because nobody needed it. It was failing because
-    nothing ever showed it and nothing ever checked it — this validator
-    reported dangling links, drifted statuses and unresolved assets, and never
-    once noticed that eleven projects had not said what they are.
+    Two distinct defects, and they are NOT equally severe — measured rather than
+    assumed, because the first draft of this rule repeated a severity it had not
+    tested:
 
-    A **warning, deliberately**. Erroring would turn ten of eleven repos red
-    the moment it landed, and a gate that fails the whole fleet on day one
-    teaches people to disable the gate. It escalates when the fleet is filled
-    in — the dated-promotion shape ADR-0011 uses.
+    * **An unresolvable id** (`[[FEAT-9999]]`) is load-bearing. `shipped` in the
+      cockpit's `unreleased_payload` is built from this field, so the feature is
+      silently unreleased forever and re-enters every future release's contents.
+    * **A wrong slug on a real id** (`[[FEAT-0085-BleHardening]]` where the note
+      is `FEAT-0085-BleReliabilityLayer`) is **not**. Every consumer extracts the
+      id by regex and the slug is display, so the tooling is unaffected —
+      verified by running `unreleased_payload` both ways and getting the same
+      answer. What it breaks is the **Obsidian link**, which resolves by
+      filename: a human reader clicks it and lands nowhere.
 
-    A missing brief is **silent**: not every repo adopts the convention, and
-    demanding one from a project that never had it is noise rather than a
-    finding.
+    Both are errors here because the corpus is clean, not because they weigh the
+    same. Across the twelve snapshot-bearing repos: 13 release notes, 87 feature
+    refs, **zero** unresolvable ids and **zero** wrong slugs. A rule that fires
+    nowhere on arrival costs no repo a red build ([[ADR-0011]] asks for that
+    count before a rule lands, not after).
+
+    **What this rule does NOT catch, and a reader should not assume it does:** a
+    release naming a feature that resolves perfectly but did not ship in it —
+    the mutant that pointed a released v2.1.5 note at a `doing` feature belonging
+    to a later unreleased version. That is a semantic claim about history and
+    needs a different check; saying so here is cheaper than a reader trusting
+    this one to cover it.
     """
-    brief = root / "LLM_BRIEF.md"
-    if not brief.is_file():
-        return
+    for note_id, (path, fm) in sorted(note_index.items()):
+        fm = fm or {}
+        if note_type(fm) != "release":
+            continue
+        for raw in (fm.get("features") or []):
+            targets = re.findall(r"\[\[([^\]]+)\]\]", str(raw)) or [str(raw).strip()]
+            for target in targets:
+                m = re.match(r"(FEAT-\d+)", target)
+                if not m:
+                    continue
+                fid = m.group(1)
+                if fid not in note_index:
+                    report.error(
+                        "RELEASE-FEATURES",
+                        "%s names %s in features:, which resolves to no note (%s); "
+                        "the unreleased set is built from this field, so a dangling "
+                        "id makes that feature unreleased forever" % (note_id, fid, path))
+                    continue
+                if target == fid:
+                    continue
+                target_path, target_fm = note_index[fid]
+                known = {target_path.stem}
+                known.update(str(a).strip() for a in ((target_fm or {}).get("aliases") or []))
+                if target not in known:
+                    report.error(
+                        "RELEASE-FEATURES",
+                        "%s names [[%s]] in features:, but %s is %s (%s); the id "
+                        "resolves so the tooling is unaffected, and the Obsidian "
+                        "link is broken -- a reader clicking it lands nowhere"
+                        % (note_id, target, fid, target_path.stem, path))
+
+
+#: Image suffixes a design may show. A note that embeds one of these HAS
+#: something to look at, which is what DESIGN-ASSET is really asking.
+DESIGN_IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif")
+
+#: A Markdown image (``![alt](path)``) or an Obsidian embed (``![[path]]``).
+#: Both are checked because both are normal: an agent writes the first, and
+#: Obsidian writes the second when a person pastes a picture into a note.
+DESIGN_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)|!\[\[([^\]|#]+)")
+
+
+def design_shows_something(path):
+    """True when a design note embeds at least one picture in its body.
+
+    Read as text rather than rendered: this script is the fleet's gate and
+    must not depend on a Markdown library. The suffix test is the whole of
+    it — a reference to `plate-3.png` is a picture whether or not the file
+    resolves, and whether the file EXISTS is a different question from
+    whether the design shows anything, deliberately not conflated here.
+    """
     try:
-        text = brief.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return
-    hits = _BRIEF_PLACEHOLDER_RE.findall(text)
-    if hits:
-        report.warn(
-            "BRIEF-PLACEHOLDER",
-            "LLM_BRIEF.md still carries %d template placeholder(s); the brief "
-            "is what an agent reads to learn what this project IS, and an "
-            "unfilled one teaches it nothing (LLM_BRIEF.md)" % len(hits),
-        )
+        text = path.read_text(encoding="utf-8")
+    except OSError:                                     # pragma: no cover
+        return False
+    body = text.split("\n---\n", 2)[-1] if text.startswith("---") else text
+    for match in DESIGN_IMAGE_RE.finditer(body):
+        target = (match.group(1) or match.group(2) or "").strip().lower()
+        if target.split("?")[0].split("#")[0].endswith(DESIGN_IMAGE_SUFFIXES):
+            return True
+    return False
 
 
 def validate_design_notes(root, docs_dir, report):
-    """DESIGN-ASSET — a design must point at an artifact that exists.
+    """DESIGN-ASSET — a design past ``draft`` must have something to look at.
 
-    A design note is a claim about a rendered surface, and the render is the
-    artifact named by ``asset:``. A note whose asset is missing, or an artifact
-    no note claims, is the design equivalent of a dangling link: nothing errors
-    today, the design surface renders an empty pane tomorrow, and the reason is
-    a typo committed weeks earlier.
+    A design note is a claim about something a person can look at. **That used
+    to mean an HTML artifact and now it usually means pictures in the note.**
 
-    Both directions are checked. The orphan direction matters as much as the
-    missing one: an unclaimed 139KB artifact sitting in ``docs/designs/`` is
-    either a design nobody wrote a note for, or a leftover from a rename.
+    *Amended 2026-09-12 (project-os-cockpit REQ-0065, ADR-0043).* This check
+    required ``asset:`` on every design past ``draft``, which made the normal
+    case fail: most designs are screenshots or mockups, and the honest place
+    for those is Markdown images in the note itself. Requiring an HTML file
+    taught authors to produce one — measured before the change, ``your-health``
+    DES-0002 was a 4.6 MB page carrying 51 base64 PNGs, because an artifact
+    could not reference an image file beside it.
+
+    So the rule is the one the check always meant: **something to look at**,
+    which is an ``asset:`` *or* an image embedded in the note. A design with
+    neither, past ``draft``, is still an error — that is the case the check
+    exists for, a note offered for review with nothing to review.
+
+    A declared ``asset:`` must still resolve to a file. That is a dangling
+    link and stays an error.
+
+    The orphan direction is a warning and now counts anything the note
+    references, not only ``asset:``: once pages and pictures live beside
+    notes, an HTML file a note merely links to is claimed as surely as one it
+    declares. What remains reportable is a file no note mentions at all —
+    a leftover from a rename, which is what this direction was for.
     """
     designs_dir = docs_dir / "designs"
     if not designs_dir.is_dir():
@@ -1211,8 +1913,11 @@ def validate_design_notes(root, docs_dir, report):
             # note is often written before its artifact exists -- this note's
             # first real use was exactly that -- and forcing an empty placeholder
             # file to satisfy a check is how a gate teaches people to fake it.
-            if status != "draft":
-                report.error("DESIGN-ASSET", "%s is '%s' and declares no asset:; a design offered for review needs a rendered artifact (draft is exempt) (%s)" % (the_id, status or "unset", rel))
+            #
+            # Pictures in the note are the OTHER way to have something to look
+            # at, and since 2026-09-12 they are the normal way.
+            if status != "draft" and not design_shows_something(note_path):
+                report.error("DESIGN-ASSET", "%s is '%s' and shows nothing: it declares no asset: and embeds no image; a design offered for review needs something to look at, which is pictures in the note or an HTML page in asset: (draft is exempt) (%s)" % (the_id, status or "unset", rel))
             continue
         target = (note_path.parent / asset).resolve()
         if not target.is_file():
@@ -1220,9 +1925,25 @@ def validate_design_notes(root, docs_dir, report):
             continue
         claimed.add(target)
 
+    # A note that merely LINKS a page claims it too. Before markdown-first,
+    # `asset:` was the only way to point at a page and this set was built from
+    # it alone; now a note may link one the way it links anything else, and
+    # reporting that as an orphan would report the new normal.
+    for note_path in sorted(designs_dir.rglob("*.md")):
+        fm = parse_frontmatter(note_path) or {}
+        if note_type(fm) != "design":
+            continue
+        try:
+            text = note_path.read_text(encoding="utf-8")
+        except OSError:                                 # pragma: no cover
+            continue
+        for ref in re.findall(r"\(([^)\s]+\.html)[^)]*\)|\[\[([^\]|#]+\.html)", text):
+            target = (ref[0] or ref[1]).strip()
+            claimed.add((note_path.parent / target).resolve())
+
     for artifact in sorted(designs_dir.rglob("*.html")):
         if artifact.resolve() not in claimed:
-            report.warn("DESIGN-ORPHAN", "%s is not claimed by any design note's asset:; it is either an unwritten design or a leftover from a rename" % artifact.relative_to(root))
+            report.warn("DESIGN-ORPHAN", "%s is claimed by no design note -- not by an asset:, and not by a link in any note's body; it is either an unwritten design or a leftover from a rename" % artifact.relative_to(root))
 
 
 def validate_plan_notes(root, docs_dir, allowed_status, grandfathered, report):
@@ -1351,10 +2072,339 @@ def validate_plan_notes(root, docs_dir, allowed_status, grandfathered, report):
         )
 
 
+#: Ported from project-os-cockpit on 2026-09-18 (project-os-dev FEAT-0037,
+#: TASK-0136): the acceptance-ledger checks (its ADR-0037) and the frontmatter
+#: parse check (its ISS-0214; this repo's ISS-0053). Every repo that keeps
+#: ledgers already reads them through walk-sheet.py, so the rules belong here.
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _is_real_date(raw):
+    """A date, not a date-SHAPED string.
+
+    `2026-13-45` matched the regex and was accepted. A ledger is sorted by this
+    field, so a nonsense date does not merely look wrong — it reorders which
+    verdict wins. Found by independent review, 2026-08-19.
+    """
+    if not DATE_RE.match(raw or ""):
+        return False
+    try:
+        datetime.date.fromisoformat(raw)
+    except ValueError:
+        return False
+    return True
+
+
+LEDGERS_REL = "releases/ledgers"
+#: The acceptance ledger's outcome vocabulary (project-os-cockpit ADR-0037).
+#: Restated here rather than imported: this script is template-owned and runs
+#: in twelve repos, none of which may depend on the cockpit being installed.
+#: `tests/test_ledger.py::test_taxonomy_documents_exactly_the_vocabulary`
+#: keeps the restatement honest by reading TAXONOMY.md against the module.
+LEDGER_MARKS = ("pass", "partial", "na", "excused", "blocked", "fail",
+                "question")
+LEDGER_NEEDS_REASON = tuple(m for m in LEDGER_MARKS if m != "pass")
+LEDGER_METHODS = ("manual", "automated", "migration")
+LEDGER_NAME_RE = re.compile(r"^(?:WORKING|[A-Z]{2,6}-\d{3,4})-(.+)$")
+
+
+#: The seven fields ADR-0037 moved into the ledger. Refused **only in a repo
+#: that keeps ledgers** — the discriminator matters more than the list: a
+#: schema change that broke every repo which had not migrated yet would be a
+#: worse failure than the one it fixes, and eight of twelve fleet repos are in
+#: exactly that state. Same construction that keeps `mark_check` alive.
+LEDGER_MOVED_FIELDS = ("mark", "verdict_date", "verdict_reason",
+                       "invalidated_by", "automation", "covered_by",
+                       "evidence",
+                       # ISS-0224: a position in a document that no longer
+                       # exists. Order is (tier, id); grouping is `area`.
+                       "section", "ordinal",
+                       # ISS-0233: provenance of migrations that are finished.
+                       # `migrated_from` names a document nobody can open;
+                       # `merged_from` an id space that is gone; `burden` was
+                       # empty on every check in the fleet. Git holds the
+                       # first two, with the shas ADR-0030 and ADR-0031 name.
+                       "migrated_from", "merged_from", "burden")
+
+
+def validate_vouched_ledgers(root, report, note_index):
+    """Every ledger a release vouches for still hashes to what it recorded.
+
+    **Driven from the release note, not from the ledger.** The first version
+    walked `docs/releases/ledgers/*.json` and checked the ones whose `sealed`
+    key was set -- gating the check on a field *inside the file it protects*.
+    Independent review reproduced four clean bypasses: delete the `sealed`
+    key and rewrite every entry; delete the file; move it out of the
+    directory; rewrite LF to CRLF. The record that vouches lives outside the
+    file, so the walk starts there.
+
+    **Bytes, not text.** `Path.read_text()` normalises newlines, so a CRLF
+    rewrite hashed identically -- a hash that is not a hash of the bytes is
+    not a hash.
+    """
+    for note_id, (path, fm) in sorted((note_index or {}).items()):
+        if not isinstance(fm, dict):
+            continue
+        for row in fm.get("ledgers") or []:
+            if not isinstance(row, dict) or not row.get("file"):
+                continue
+            name = str(row["file"])
+            vouched = str(row.get("sha") or "")
+            target = root / "docs" / LEDGERS_REL / name
+            rel = "docs/%s/%s" % (LEDGERS_REL, name)
+            if not target.is_file():
+                promotion_emit(report, "LEDGER-SEALED", {}, None)(
+                    "LEDGER-SEALED",
+                    "%s vouches for %s and it is not there. A release that "
+                    "records what it was measured against, against a file "
+                    "nobody can open, is the answer `was release R walked?` "
+                    "silently becoming unavailable" % (note_id, rel))
+                continue
+            raw = target.read_bytes()
+            found = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+            if found != vouched:
+                promotion_emit(report, "LEDGER-SEALED", {}, None)(
+                    "LEDGER-SEALED",
+                    "%s no longer hashes to what %s records (%s != %s). "
+                    "`was release R walked?` is answerable only while that "
+                    "answer cannot change"
+                    % (rel, note_id, found[:12], vouched[:12] or "nothing"))
+
+
+def validate_moved_verdict_fields(root, report, note_index):
+    """A verdict field on a note, in a repo whose verdicts live in ledgers.
+
+    Two sources for one fact is what this whole decision removes, and the
+    stale one wins by being older: `apply_ledger` reads the ledger, so a
+    leftover `mark: done` is invisible until somebody greps for it and
+    concludes the migration did not run.
+    """
+    if not (root / "docs" / LEDGERS_REL).is_dir():
+        return
+    if not any((root / "docs" / LEDGERS_REL).glob("*.json")):
+        return
+    for note_id, (path, fm) in sorted(note_index.items()):
+        if not isinstance(fm, dict):
+            continue
+        if str(fm.get("level", "") or "").strip().lower() != "acceptance":
+            continue
+        found = [f for f in LEDGER_MOVED_FIELDS if f in fm]
+        if found:
+            try:
+                rel = path.relative_to(root)
+            except ValueError:                       # pragma: no cover
+                rel = path
+            promotion_emit(report, "LEDGER-FIELD", {}, None)(
+                "LEDGER-FIELD",
+                "%s carries %s — this repo records verdicts in "
+                "docs/%s/, and a verdict on the note is a second source for "
+                "one fact (ADR-0037) (%s)"
+                % (note_id, ", ".join("`%s`" % f for f in found),
+                   LEDGERS_REL, rel))
+
+
+def validate_frontmatter_parses(root, report):
+    """A note whose frontmatter is not YAML ([[ISS-0214]]).
+
+    Identity comes from the FILENAME almost everywhere, so a note whose
+    frontmatter will not parse still indexes, still links, still counts -- and
+    every field on it silently reads as absent. No status, no parent, no
+    phase. It is worse than a wrong value and it fired twice in one day:
+    `TASK-0521` shipped with unescaped quotes in its title, and `FEAT-0128`
+    with a truncated `tasks:` list, both past a green validator.
+    """
+    try:
+        import yaml
+    except ImportError:                                  # pragma: no cover
+        return
+    docs = root / "docs"
+    if not docs.is_dir():
+        return
+    for path in sorted(docs.rglob("*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:                                  # pragma: no cover
+            continue
+        if not text.startswith("---"):
+            continue
+        try:
+            #: **A real YAML parse, not `load_yaml`.** This script's own
+            #: parser is a deliberate dependency-free SUBSET, and it is
+            #: lenient exactly where a broken note is broken -- it read
+            #: `title: "Retire "walk" from it"` without complaint. So the
+            #: check needs PyYAML, and is silent where PyYAML is absent
+            #: rather than pretending a subset parse is a YAML parse.
+            yaml.safe_load(text.split("---", 2)[1])
+        except Exception as exc:                         # noqa: BLE001
+            try:
+                rel = path.relative_to(root)
+            except ValueError:                           # pragma: no cover
+                rel = path
+            promotion_emit(report, "NOTE-FRONTMATTER", {}, None)(
+                "NOTE-FRONTMATTER",
+                "%s: frontmatter does not parse (%s). Identity comes from the "
+                "filename, so this note still indexes and links while every "
+                "field on it reads as absent" % (rel, str(exc).splitlines()[0]))
+
+
+def _blob_sha(text):
+    """Git's blob hash, computed rather than shelled out."""
+    import hashlib
+
+    raw = text.encode("utf-8")
+    return hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+
+
+def _sealed_shas(note_index):
+    """`{ledger filename: sha}` from every release note's `ledgers:`."""
+    out = {}
+    for _note_id, (_path, fm) in (note_index or {}).items():
+        if not isinstance(fm, dict):
+            continue
+        for row in fm.get("ledgers") or []:
+            if isinstance(row, dict) and row.get("file"):
+                out[str(row["file"])] = str(row.get("sha") or "")
+    return out
+
+
+def validate_ledgers(root, report, note_index):
+    """The acceptance ledgers — required fields, reasons, and immutability.
+
+    Three rules, and the third is the one that makes *"was release R walked?"*
+    answerable at all:
+
+    * every entry names a check, a date, an author and a method;
+    * every mark but `pass` carries a reason — [[ADR-0029]]'s rule, enforced
+      here for the first time against something that exists (`verdict_reason:`
+      was non-empty on **0 of 671** notes, because nobody ever wrote one of the
+      marks that demanded it);
+    * **a sealed ledger differing from its committed content is an error.**
+      Without that, the ledger is a mutable log, which is a scalar with extra
+      steps.
+
+    A repo with no ledger directory is silent: nine of twelve fleet repos have
+    none, and absent is a real state rather than a broken one.
+    """
+    import json
+    import subprocess
+
+    ledger_dir = root / "docs" / LEDGERS_REL
+    if not ledger_dir.is_dir():
+        return
+    sealed_shas = _sealed_shas(note_index)
+    for path in sorted(ledger_dir.glob("*.json")):
+        rel = "docs/%s/%s" % (LEDGERS_REL, path.name)
+        # A filename the reader cannot place is a ledger that disappears from
+        # its own platform while still sitting there looking read -- the same
+        # failure the `_platform_of` fix closed, reached through a different
+        # door (independent review, finding 5).
+        if not LEDGER_NAME_RE.match(path.stem):
+            report.error(
+                "LEDGER-NAME",
+                "%s does not name a platform. It must be "
+                "`WORKING-<platform>.json` or `REL-####-<platform>.json`, or "
+                "its verdicts are invisible to every query" % rel)
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            report.error("LEDGER-PARSE", "%s is not readable as JSON: %s"
+                         % (rel, exc))
+            continue
+        if not isinstance(data, dict):
+            report.error("LEDGER-PARSE", "%s is not an object" % rel)
+            continue
+        stated = str(data.get("platform") or "").strip()
+        named = LEDGER_NAME_RE.match(path.stem)
+        if stated and named and stated != named.group(1):
+            report.error(
+                "LEDGER-NAME",
+                "%s says platform %r and is filed under %r. The reader "
+                "REFUSES this rather than guessing, so one such file makes "
+                "every ledger in the repo unreadable"
+                % (rel, stated, named.group(1)))
+        entries = data.get("entries") or []
+        pairs = set()
+        for n, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                report.error("LEDGER-ENTRY", "%s entry %d is not an object"
+                             % (rel, n))
+                continue
+            check = str(entry.get("check") or "").strip()
+            when = str(entry.get("date") or "").strip()
+            if not check:
+                report.error("LEDGER-ENTRY",
+                             "%s entry %d names no check" % (rel, n))
+                continue
+            pairs.add((check, when))
+            if not _is_real_date(when):
+                report.error("LEDGER-ENTRY", "%s %s has no usable date (%r)"
+                             % (rel, check, when))
+            if "platform" in entry:
+                report.error(
+                    "LEDGER-ENTRY",
+                    "%s %s carries its own platform — the platform is the "
+                    "ledger's, and an entry that can contradict its file is a "
+                    "second encoding of one fact" % (rel, check))
+            if note_index and check not in note_index:
+                report.error("LEDGER-ENTRY",
+                             "%s %s is not a note in this repo" % (rel, check))
+            if entry.get("invalidated_by"):
+                if entry.get("mark"):
+                    report.error(
+                        "LEDGER-ENTRY",
+                        "%s %s carries both a mark and an invalidation — they "
+                        "are two events and belong on two lines" % (rel, check))
+                continue
+            mark = str(entry.get("mark") or "").strip()
+            if mark not in LEDGER_MARKS:
+                report.error("LEDGER-MARK", "%s %s has mark %r; expected one "
+                             "of %s" % (rel, check, mark,
+                                        ", ".join(LEDGER_MARKS)))
+                continue
+            if mark in LEDGER_NEEDS_REASON and not str(
+                    entry.get("reason") or "").strip():
+                report.error(
+                    "LEDGER-REASON",
+                    "%s a %s verdict on %s needs a reason — the mark and its "
+                    "justification are one event, so a check cannot leave the "
+                    "gate without saying why" % (rel, mark, check))
+            if str(entry.get("method") or "").strip() not in LEDGER_METHODS:
+                report.error("LEDGER-ENTRY", "%s %s has method %r; expected "
+                             "one of %s" % (rel, check, entry.get("method"),
+                                            ", ".join(LEDGER_METHODS)))
+            if not str(entry.get("by") or "").strip():
+                report.error("LEDGER-ENTRY",
+                             "%s %s names nobody in `by`" % (rel, check))
+
+        for n, item in enumerate(data.get("evidence") or []):
+            if not isinstance(item, dict):
+                continue
+            key = (str(item.get("check") or "").strip(),
+                   str(item.get("date") or "").strip())
+            if key not in pairs:
+                report.error(
+                    "LEDGER-EVIDENCE",
+                    "%s evidence %d is for %s @ %s, which matches no entry — "
+                    "evidence for a walk nobody recorded is a claim with "
+                    "nothing behind it" % (rel, n, key[0] or "?", key[1] or "?"))
+
+        if str(data.get("sealed") or "").strip() and path.name not in sealed_shas:
+            promotion_emit(report, "LEDGER-SEALED", {}, None)(
+                "LEDGER-SEALED",
+                "%s is sealed and no release note vouches for it. A sealed "
+                "ledger with nothing recording its hash is exactly the state "
+                "the old check could not tell from a good one -- add "
+                "`ledgers: [{file, sha}]` to its release" % rel)
+
+
+
+
 def validate(root, report):
     # Self-check first: it needs no repo state, and a validator whose own status
     # tables disagree cannot be trusted to report on anything else.
     validate_status_tables(report)
+    validate_frontmatter_parses(root, report)
 
     snap_path = root / "SNAPSHOT.yaml"
     if not snap_path.is_file():
@@ -1378,6 +2428,9 @@ def validate(root, report):
     docs_dir = root / "docs"
     note_index, note_claimants = build_note_index(docs_dir)
     allowed_status = load_allowed_status(root)
+    validate_ledgers(root, report, note_index)
+    validate_moved_verdict_fields(root, report, note_index)
+    validate_vouched_ledgers(root, report, note_index)
     grandfathered = load_grandfathered(root)
     verification_cfg = snap.get("verification") if isinstance(snap.get("verification"), dict) else {}
     try:
@@ -1393,9 +2446,58 @@ def validate(root, report):
     validate_unregistered_notes(root, items, note_index, note_claimants, allowed_status, report)
     NOTE_INDEX_FOR_PLANS.clear()
     NOTE_INDEX_FOR_PLANS.update(note_index)
+    #: **A finished feature that nothing verifies** ([[TASK-0523]], REQ-0051).
+    #:
+    #: Walked over the NOTES, not the snapshot collections. The first cut sat
+    #: in the snapshot loop and fired **zero** times against a measured 88
+    #: findings, because retention prunes terminal features out of
+    #: `SNAPSHOT.yaml` -- a rule placed exactly where its subjects are not.
+    #:
+    #: One finding, on the FEATURE, at its terminal status -- not a per-check
+    #: obligation and not a badge that counts checks ([[ADR-0027]],
+    #: [[ADR-0030]]).
+    #:
+    #: **A warning, and deliberately undated.** [[ADR-0011]] clause 3 forbids
+    #: promoting over debt: **225** terminal features fleet-wide have no
+    #: acceptance check under the rule as it SHIPS (`done` alone), **139**
+    #: counting only the three repos that hold a suite (2026-08-20). The
+    #: totals move under every commit; the **86** in repos with no suite at
+    #: all does not, because those nine repos are not changing. A date would either
+    #: fail every build on arrival or be moved when it did, and a promotion
+    #: nobody intends to honour teaches people to ignore the table.
+    #:
+    #: **Only where there is something to cover WITH.** Nine of the twelve
+    #: fleet repos hold no acceptance suite at all; firing there would scold
+    #: them for not using a mechanism they never adopted.
+    #:
+    #: **The escape is `acceptance_exception:`**, and the rule is dishonest
+    #: without it: some features never can have a check -- an engine with no
+    #: user-facing surface, a phase of work, a repo that ships prose. Said
+    #: once, in the note, at scaffold time when the reason is known.
+    if _repo_has_an_acceptance_suite(note_index):
+        _covered = _features_covered_by_acceptance(note_index)
+        for _fid, (_fpath, _ffm) in sorted(note_index.items()):
+            _ffm = _ffm or {}
+            if note_type(_ffm) != "feature":
+                continue
+            if str(_ffm.get("status", "") or "").strip().lower() != TERMINAL.get("features"):
+                continue
+            if str(_ffm.get("acceptance_exception", "") or "").strip():
+                continue
+            if _fid in _covered:
+                continue
+            report.warn(
+                "FEATURE-UNCOVERED",
+                "%s is done and no acceptance check covers it; add one, or "
+                "record why it needs none in `acceptance_exception:`" % _fid)
+
+    validate_base_status_filters(root, report)
     validate_brief(root, report)
-    validate_review_and_issue_fields(note_index, grandfathered, report)
+    validate_decision_options(root, report)
+    validate_decision_rule(root, items, note_index, report)
     validate_design_notes(root, docs_dir, report)
+    validate_release_contents(note_index, report)
+    validate_review_and_issue_fields(note_index, grandfathered, report)
     validate_plan_notes(root, docs_dir, allowed_status, grandfathered, report)
 
     def resolves(ref_id):
@@ -1407,6 +2509,33 @@ def validate(root, report):
     # -- per-item checks
     all_snapshot_ids = []
     path_alias_items = []
+    # subject id -> the tests naming it in `covers:` (ADR-0032). Built once:
+    # the validator has no index of its own -- it works from SNAPSHOT.yaml plus
+    # note frontmatter -- so the reverse direction is materialised here rather
+    # than looked up per subject.
+    covers_index = {}
+    for _tst_id, (_tst_path, _tst_fm) in note_index.items():
+        if note_type(_tst_fm) != "test":
+            continue
+        _subjects = extract_ids((_tst_fm or {}).get("covers"))
+        # A repo that has not consolidated its fields yet keeps its coverage.
+        # These are the FORWARD fields `covers:` renames -- test -> subject, the
+        # same direction -- so reading them is a rename transition and not a
+        # return to the bidirectional pair ADR-0032 removes. The subject's own
+        # `tests:` is deliberately NOT read here.
+        #
+        # Measured when the inversion landed: without this, obsidian-supernote-
+        # sync silently lost its one VERIFY finding, because its TST-0001 says
+        # `verifies:` and nothing had rewritten it. A gate that quietly stops
+        # firing in a repo nobody is looking at is the worst shape this change
+        # could have taken.
+        if not _subjects:
+            for _legacy in ("features", "verifies", "validates"):
+                _subjects = extract_ids((_tst_fm or {}).get(_legacy))
+                if _subjects:
+                    break
+        for _subject in _subjects:
+            covers_index.setdefault(_subject, set()).add(_tst_id)
     for coll_name, coll in (items.items() if isinstance(items, dict) else []):
         if not isinstance(coll, dict):
             continue
@@ -1476,9 +2605,27 @@ def validate(root, report):
             # and features, where linked tests are the agreed instrument.
             if coll_name == "requirements":
                 terminal = None
+            # A check is verified BY BEING WALKED, and its verdict lives in
+            # `mark:`. Demanding linked passing tests before it may be
+            # retired would gate a human judgement on an automated one --
+            # the collision ADR-0030 gives the type its own name to avoid.
+            if coll_name == "checks":
+                terminal = None
             if terminal and status == terminal:
                 waiver = str(fm.get("verification_waiver", "") or entry.get("verification_waiver", "")).strip()
-                linked_tests = set(extract_ids(entry.get("tests"))) | set(extract_ids(fm.get("tests")))
+                # ADR-0032: the verification link has ONE encoding and one
+                # direction -- the test's `covers:` -- so this reads the reverse
+                # index rather than the subject's own list. `tests:` on the
+                # subject was the second, hand-maintained copy, and 20 of the
+                # fleet's 61 feature->test edges disagreed with it when measured.
+                #
+                # `tests:` is still unioned in for `task`, `issue` and
+                # `requirement`, which are not normalised yet (330 live edges
+                # against the feature's 62). A feature's `tests:` is gone from
+                # the schema, so for a feature this is the reverse index alone.
+                linked_tests = set(covers_index.get(item_id, ()))
+                if coll_name != "features":
+                    linked_tests |= set(extract_ids(entry.get("tests"))) | set(extract_ids(fm.get("tests")))
                 if waiver:
                     expires_raw = fm.get("waiver_expires") or entry.get("waiver_expires")
                     expires = _parse_date(expires_raw)
@@ -1499,6 +2646,48 @@ def validate(root, report):
                                     % (item_id, terminal, expires, waiver))
                 else:
                     for tst in sorted(linked_tests):
+                        # ADR-0031/ADR-0032: an acceptance test rests at
+                        # `active` and its verdict is `mark:`, so demanding
+                        # `passing` of one would fire on every note in a suite
+                        # of several hundred. ADR-0032 removes `tests:` from
+                        # the feature, which closes this by construction there;
+                        # `task`, `issue` and `requirement` still carry the
+                        # field (330 live edges fleet-wide against the
+                        # feature's 62), so the guard stays until those are
+                        # normalised too. It is deliberately keyed on the
+                        # LEVEL and not on the id prefix -- after the merge a
+                        # walk and a pytest module share the `TST-` space.
+                        # ADR-0034: an acceptance test gates what it COVERS,
+                        # like any other test. What differs is only what
+                        # `settled` means -- a runner's exit code for an
+                        # executable test, a settled `mark:` for a walked one --
+                        # so the gate asks that question instead of demanding a
+                        # status the walked population never holds.
+                        #
+                        # This `continue` was ADR-0031's stopgap: acceptance
+                        # tests rest at `active`, and a gate demanding `passing`
+                        # would have fired on every note in a suite. Skipping
+                        # them was right for a day and is exactly the
+                        # special-case ADR-0034 removes.
+                        # ADR-0025 (project-os-dev): a test that carries a command: is
+                        # settled by CI, which runs it on every push, whatever its
+                        # level; the note holds no verdict for this gate to read, so
+                        # it asks nothing of it. Checked before the acceptance branch,
+                        # because an acceptance check with a command: is automated
+                        # (TESTING.md, "When to create", rule 3) and has no mark to
+                        # settle. A manual test is still held to `passing` and freshness.
+                        if tst in note_index and has_value((note_index[tst][1] or {}).get("command")):
+                            continue
+                        if _is_acceptance_test(tst, note_index):
+                            if not _acceptance_is_settled(tst, note_index):
+                                promotion_emit(
+                                    report, "VERIFY-ACCEPTANCE",
+                                    grandfathered, item_id)(
+                                    "VERIFY-ACCEPTANCE",
+                                    "%s is %s but the acceptance test %s covering it is not "
+                                    "settled -- its mark is not done/incomplete/canceled"
+                                    % (item_id, terminal, tst))
+                            continue
                         tst_status = ""
                         tests_coll = items.get("tests") or {}
                         if tst in tests_coll and isinstance(tests_coll[tst], dict):
@@ -1541,6 +2730,66 @@ def validate(root, report):
                     if has_value(entry.get("parent")) or has_value(fm.get("parent")):
                         report.error("DEFER-PARENT", "%s is deferred but still has a parent; descoping clears parent (origin + phase replace it while parked)" % item_id)
 
+    # -- every type the CORPUS uses is known to the status tables (ISS-0124)
+    #
+    # `validate_status_tables` already guards table against table: it errors when
+    # an internal table names a type ALLOWED_STATUS lacks. That is one direction.
+    # This is the other, and it is the one a real note travels -- nothing asked
+    # whether every type appearing in notes has an entry, so a type nobody
+    # tabulated had its `status:` read, rendered, coloured and sorted while being
+    # validated against nothing.
+    #
+    # Found downstream: project-os-cockpit's ARCHITECTURE.md read `status: draft`
+    # for three months and no gate ever mentioned it, because `architecture` had
+    # no table. A typo, a retired value, or a status meaningless for that type
+    # would all have passed the same way.
+    #
+    # A warning, not an error (ADR-0011's shape): a repo that has invented a note
+    # type has done nothing wrong, and failing its build on the day this ships
+    # would be the ISS-0057 mistake. What it must not do is stay silent.
+    # Walks docs/ directly rather than note_index, and that is the whole
+    # difficulty. `note_index` is keyed by IDs matching ID_PREFIXES -- ADR, DES,
+    # FEAT, ISS, PHASE, REL, REQ, RISK, TASK, TST, WF -- and the notes this check
+    # exists for carry none of them: ARCHITECTURE.md is `ARCH`, the glossary is
+    # `GLOSSARY`, a directory signpost is `DOCS-README`. An index-based version
+    # of this check was written first and reported nothing, because it could not
+    # see a single one of its own subjects. The types with no status table are
+    # exactly the types with no ID prefix, and for the same reason: nobody
+    # tabulated them.
+    seen_types = {}
+    docs_dir = root / "docs"
+    if docs_dir.is_dir():
+        for path in sorted(docs_dir.rglob("*.md")):
+            if "__templates__" in path.parts or "__bases__" in path.parts:
+                continue
+            fm = parse_frontmatter(path)
+            if not isinstance(fm, dict):
+                continue
+            ntype = note_type(fm)
+            rel = path.relative_to(root).as_posix()
+            if not ntype:
+                continue
+            if ntype in STATUS_FREE_TYPES:
+                # The exemption must not become a hiding place: a status-free
+                # type that quietly acquires a status is back to a value nothing
+                # validates, which is the condition this whole check is about.
+                if has_value(fm.get("status")):
+                    promotion_emit(report, "STATUS-TYPE", grandfathered, rel)(
+                        "STATUS-TYPE",
+                        "%s is a '%s' note, a type recorded as carrying no lifecycle status, but "
+                        "declares status: '%s'; give the type a table or drop the field"
+                        % (rel, ntype, str(fm.get("status")).strip('"')))
+                continue
+            if ntype in ALLOWED_STATUS:
+                continue
+            seen_types.setdefault(ntype, rel)
+    for ntype, rel in sorted(seen_types.items()):
+        promotion_emit(report, "STATUS-TYPE", grandfathered, rel)(
+            "STATUS-TYPE",
+            "note type '%s' appears in docs/ but has no entry in ALLOWED_STATUS and is not in "
+            "STATUS_FREE_TYPES, so any status: it carries is validated against nothing (e.g. %s)"
+            % (ntype, rel))
+
     # -- test verification fields (ADR-0010; REQ-0022 / REQ-0023)
     for the_id, (path, fm) in sorted(note_index.items()):
         if note_type(fm) != "test":
@@ -1548,17 +2797,118 @@ def validate(root, report):
         rel = path.relative_to(root).as_posix()
         command = str((fm or {}).get("command", "") or "").strip()
         status = str((fm or {}).get("status", "") or "").strip()
+        level = str((fm or {}).get("level", "") or "").strip().lower()
+
+        # ADR-0031's central construction, asserted rather than trusted. An
+        # acceptance test rests at `active`; that is the ONLY reason the
+        # review gate, the runner-only rule and the `Run` obligation stay off
+        # a population of several hundred self-re-arming rows. One careless
+        # status write undoes it, and the symptom -- a badge nobody can act on
+        # (ADR-0027) -- appears far from the cause.
+        #
+        # `command:` is the deliberate exception and the whole point of the
+        # merged type: an acceptance test that declares a way to run itself
+        # HAS been automated, and the runner owns its status from then on.
+        # `ready` is forbidden EVEN WITH a command:, and that exception to the
+        # exception is the whole point. `ready` means defined and never
+        # executed, and it is the status the `Run` obligation counts -- so an
+        # acceptance test parked there with a command: reaches the badge, which
+        # is what ADR-0027 forbids for this population.
+        #
+        # Reproduced by independent review before this line existed: give one
+        # migrated note a command: and status: ready and the validator said OK
+        # while the badge went 3 -> 4. A bulk automation pass (TASK-0485's
+        # shape, 203+ notes) would have walked straight into it.
+        #
+        # `passing`/`failing` stay exempt with a command: until the COMMAND-VERDICT
+        # cutover (ADR-0025: a command: test records no verdict at all); erroring
+        # here first would promote that rule over its counted debt.
+        forbidden = (ACCEPTANCE_FORBIDDEN_STATUSES if not command
+                     else tuple(s for s in ACCEPTANCE_FORBIDDEN_STATUSES
+                                if s not in TEST_RUNNER_STATUSES))
+        if level == "acceptance" and status in forbidden:
+            emit_for("ACCEPTANCE-STATUS", the_id)(
+                "ACCEPTANCE-STATUS",
+                "%s is at level: acceptance and status: '%s' -- it rests at `active` and its verdict is "
+                "`mark:` (ADR-0031). Holding '%s' puts it in front of the review gate and/or the Run "
+                "obligation, which is what ADR-0027 forbids for this population. A command: exempts "
+                "`passing`/`failing` here until the COMMAND-VERDICT cutover, but never `ready`, which is the status the "
+                "Run obligation counts (%s)" % (the_id, status, status, rel))
+
         if command:
-            # An executable test's status is the runner's output, so it must carry
-            # the run that produced it. A stamped status with no `last_run` means
-            # somebody typed it -- the exact thing ADR-0010 removes.
-            if status in TEST_RUNNER_STATUSES and not has_value((fm or {}).get("last_run")):
-                emit_for("TEST-FIELDS", the_id)(
-                    "TEST-FIELDS",
-                    "%s declares a command: and is '%s' but has no last_run:; an executable test's status is "
-                    "written by tools/scripts/run-tests.py, never by hand (ADR-0010) (%s)" % (the_id, status, rel))
+            # ADR-0025 (project-os-dev) replaces ADR-0010 here: a test that carries
+            # a command: records no verdict at all. CI runs it and a red run is a
+            # red build, so `ready`, `passing`, `failing`, `last_run:` and
+            # `exit_code:` on such a note are a verdict written where none belongs.
+            # A warning until the PROMOTIONS cutover, because 33 notes carried one
+            # the day this landed.
+            verdict_fields = [k for k in ("last_run", "exit_code") if has_value((fm or {}).get(k))]
+            if status in TEST_RUNNER_STATUSES or status == "ready" or verdict_fields:
+                promotion_emit(report, "COMMAND-VERDICT", grandfathered, the_id)(
+                    "COMMAND-VERDICT",
+                    "%s declares a command: and carries a verdict (%s); an executable test records no "
+                    "verdict, CI is the verdict (ADR-0025; STATUSES.md [[test]]). Set status: active and "
+                    "drop last_run:/exit_code: (%s)" % (
+                        the_id, ", ".join((['status: %s' % status] if (status in TEST_RUNNER_STATUSES or status == "ready") else []) + verdict_fields), rel))
         else:
+            # A test the corpus treats as automated but that declares no way to run
+            # is a status no machine can refresh. Release verification re-runs a
+            # note's `command:` to move a STALE verdict back to CURRENT; with no
+            # entrypoint that trip is impossible, so `passing` becomes a claim
+            # nobody can check without first reverse-engineering which module
+            # verifies it.
+            #
+            # A warning with a promotion date (PROMOTIONS, 2026-11-12), per
+            # ADR-0011: measured across the
+            # twelve repos the cockpit renders, 91 of 92 test notes are automated
+            # and only one declares a command, so erroring on day one would fail
+            # every repo for a rule none of them knew existed.
+            if status in TEST_RUNNER_STATUSES and not _declares_manual(fm):
+                promotion_emit(report, "TEST-ENTRYPOINT", grandfathered, the_id)(
+                    "TEST-ENTRYPOINT",
+                    "%s is '%s' and is not declared manual, but has no command:; nothing can re-run it, so its "
+                    "status cannot be refreshed by machine -- add a command:, or say kind: manual (%s)"
+                    % (the_id, status, rel))
             if not has_value((fm or {}).get("last_verified")):
+                if level == "acceptance":
+                    # An acceptance test records WHEN IT WAS WALKED in
+                    # `verdict_date:`, beside the `mark:` that says what the walk
+                    # found. Demanding `last_verified:` as well would be the same
+                    # fact in two fields, which is the duplication ADR-0032 exists
+                    # to remove -- and the migration would have had to synthesise
+                    # it, inventing a date for 669 notes.
+                    #
+                    # Found by RUNNING the migration, not by reading the ADR: the
+                    # pilot's 34 notes failed this rule the moment they became
+                    # tests, which is a sixth collision ADR-0031 did not name. Its
+                    # five were about gates that fire on a STATUS; this one fires
+                    # on a FIELD, and no amount of resting at `active` avoids it.
+                    #
+                    # Staleness for this population is `invalidated_by:` against
+                    # `verdict_date:` -- change-driven, not time-driven -- so the
+                    # TEST-STALE branch below is deliberately skipped too.
+                    continue
+                if status == "ready":
+                    # `ready` means defined but not yet executed -- STATUSES.md calls
+                    # it "the only honest state for a check that has never run".
+                    # Demanding a last_verified: date here would force the author to
+                    # assert a run that did not happen, which is the assertion problem
+                    # ADR-0010 removed. A `ready` test satisfies no verification gate
+                    # anyway, so nothing is weakened by letting it say so.
+                    #
+                    # RESTORED 2026-08-14, and how it was lost is the reason this
+                    # comment is long. Added 2026-08-01 by 5a487ad; removed by
+                    # 59bd47c three weeks later -- not by decision, but by a
+                    # whole-file overwrite from a downstream copy that predated it.
+                    # 5a487ad's own message predicted exactly that: the fixes "had
+                    # been made downstream and never pushed up, so every sync
+                    # reported them as local divergence and they were one --force
+                    # away from being lost." They were then lost, and the cost was
+                    # paid downstream, where authoring a genuinely never-run manual
+                    # test required typing a verification date for a walk nobody had
+                    # performed, plus a paragraph of prose explaining that the field
+                    # did not mean what the field means.
+                    continue
                 emit_for("TEST-FIELDS", the_id)(
                     "TEST-FIELDS",
                     "%s is a manual test with no last_verified:; record when the procedure was last performed, "
@@ -1670,6 +3020,78 @@ def validate(root, report):
                 else "requirements it owns have")
         emit("FEATURE-REQ", "%s is done but %s unresolved acceptance criteria: %s; tick with evidence, reconcile, or descope the requirement before closing the feature (ADR-0007)" % (feat_id, noun, ", ".join(unresolved)))
 
+    # -- FEAT-0070 DESIGN-GATE: a feature naming a design that is not accepted.
+    #
+    #    "Design before code" is the phase's title, and this is the only
+    #    mechanical part of it. A WARNING, on the same reasoning as
+    #    ACCEPT-STALE and independent review: the judgment being gated
+    #    (is this design right?) cannot be automated, and a blocking gate on
+    #    it gets cleared to unblock the build rather than because somebody
+    #    looked. Escalation is deferred until the convention has been lived
+    #    with, which is ADR-0011's path.
+    #
+    #    Only while the feature is PAST the pending band: naming a design you
+    #    have not accepted yet is the normal state of planning, and warning
+    #    about it would fire on every feature the moment it was written.
+    _PENDING = {"backlog", "planned", "deferred", "cancelled", "superseded"}
+    for feat_id in sorted(i for i in note_index if prefix_of(i) == "FEAT"):
+        f_path, f_fm = note_index.get(feat_id, (None, {}))
+        if f_path is None:
+            continue
+        if effective_status(feat_id) in _PENDING:
+            continue
+        for des_id in extract_ids((f_fm or {}).get("design")):
+            if prefix_of(des_id) != "DES":
+                continue
+            d_path, d_fm = note_index.get(des_id, (None, {}))
+            if d_path is None:
+                report.warn("DESIGN-GATE", "%s names design %s, which is not in the corpus (%s)" % (
+                    feat_id, des_id, f_path.relative_to(root)))
+                continue
+            d_status = str((d_fm or {}).get("status") or "").strip().strip('"').lower()
+            # `accepted` is the gate, but it is not the only status PAST it:
+            # STATUSES.md's progression is `proposed -> accepted ->
+            # implemented`, and `superseded` means a later design replaced one
+            # that had been accepted. Warning on those was the first cut, and
+            # it fired five times on this corpus the moment it was written —
+            # every one a false positive. A nag that fires wrongly is the
+            # fastest way to teach somebody to ignore it, which is the whole
+            # argument for making these warnings rather than errors.
+            if d_status not in {"accepted", "implemented", "superseded"}:
+                report.warn("DESIGN-GATE", "%s has left the pending band but its design %s is '%s' — never accepted; accept the design or drop the `design:` link (%s)" % (
+                    feat_id, des_id, d_status or "unset", f_path.relative_to(root)))
+
+    # -- FEAT-0064 ACCEPT-STALE: a `done` feature that asked for acceptance and
+    #    has not had it, for longer than the staleness window.
+    #
+    #    A WARNING, never an error, and that is the phase's whole argument:
+    #    acceptance is the one judgment that cannot be automated, and a gate
+    #    that BLOCKS on it becomes a rubber stamp — somebody clears it to get
+    #    the build green rather than because they looked. So it nags, visibly
+    #    and forever, and never stops the work.
+    #
+    #    Same shape independent review took (warning first, ADR-0011's deadline
+    #    mechanism only if it earns one), and proposed upstream on that basis.
+    for feat_id in sorted(i for i in note_index if prefix_of(i) == "FEAT"):
+        f_path, f_fm = note_index.get(feat_id, (None, {}))
+        if f_path is None or effective_status(feat_id) != "done":
+            continue
+        if str((f_fm or {}).get("acceptance") or "").strip().lower() != "requested":
+            continue
+        # Age from `updated:`, the only date every note carries. A feature
+        # closed today and asking for acceptance is not yet debt.
+        # `_parse_date` / `_today` rather than a fresh datetime import: this
+        # file has its own helpers and a malformed date must be skipped, not
+        # raise, on a validator that walks the whole corpus.
+        when = _parse_date((f_fm or {}).get("updated"))
+        if when is None:
+            continue
+        age = (_today() - when).days
+        if age <= staleness_days:
+            continue
+        report.warn("ACCEPT-STALE", "%s is done and has asked for acceptance for %d days (threshold %d); walk its criteria in the cockpit or drop the request (%s)" % (
+            feat_id, age, staleness_days, f_path.relative_to(root)))
+
     # -- ISS-0357 PHASE-CHILDREN / PHASE-BOXES: a closed phase must have closed
     #    its children and recorded evidence for its exit criteria.
     #
@@ -1688,6 +3110,83 @@ def validate(root, report):
     #    against ALLOWED_STATUS by validate_status_tables (STATUS-TABLE). They used to
     #    be locals here, which is precisely why ISS-0011 went unnoticed: no test could
     #    reach them.
+
+    # -- ISS-0117 SNAPSHOT-MEMBERSHIP: the note and the snapshot agree about
+    #    which tasks a feature owns.
+    #
+    #    PARENT-BACKLINK looks down the link from the child; nothing looked at
+    #    the snapshot's own copy of the list. FEAT-0081 spent four review rounds
+    #    with five tasks in `items.features.*.tasks` against thirteen everywhere
+    #    else — twice recorded as repaired without being repaired, because both
+    #    attempts were string replaces whose pattern no longer matched and
+    #    neither asserted the match. `SNAPSHOT.yaml` was in the diff each time,
+    #    so a "was the file edited" check could not see it either.
+    #
+    #    ADR-0009 makes the note the authored source of state, so the note wins
+    #    and the snapshot is what gets corrected. Only TASK ids are compared:
+    #    a `tasks:` list that mentions another id type is a different defect.
+    snap_features = ((items or {}).get("features") or {})
+    for feat_id, entry in sorted(snap_features.items()):
+        if not isinstance(entry, dict):
+            continue
+        note = note_index.get(feat_id)
+        if note is None:
+            continue
+        note_tasks = {t for t in extract_ids((note[1] or {}).get("tasks"))
+                      if prefix_of(t) == "TASK"}
+        snap_tasks = {t for t in extract_ids(entry.get("tasks"))
+                      if prefix_of(t) == "TASK"}
+        if not note_tasks and not snap_tasks:
+            continue
+        missing = sorted(note_tasks - snap_tasks)
+        extra = sorted(snap_tasks - note_tasks)
+        if missing or extra:
+            bits = []
+            if missing:
+                bits.append("missing from the snapshot: %s" % ", ".join(missing))
+            if extra:
+                bits.append("in the snapshot but not the note: %s" % ", ".join(extra))
+            emit = emit_for("SNAPSHOT-MEMBERSHIP", feat_id)
+            emit("SNAPSHOT-MEMBERSHIP", "%s: SNAPSHOT.yaml and the note disagree about which tasks it owns (%s); the note is the authored source (ADR-0009), so correct the snapshot (%s)" % (
+                feat_id, "; ".join(bits), note[0].relative_to(root)))
+
+    # -- ISS-0112 PARENT-BACKLINK: a relationship declared on one end must be
+    #    declared on the other.
+    #
+    #    FEAT-0081 was closed as `done` while its note listed three of its five
+    #    tasks and none of the issues it fixed: the tasks named their parent, the
+    #    snapshot agreed with the tasks, and the feature knew about neither. Every
+    #    gate in the repo passed. Membership is curation `sync-snapshot.py`
+    #    deliberately leaves alone, and nothing looked back down the link — so the
+    #    feature's Acceptance section was missing criteria for half its delivered
+    #    behaviour and no check could tell.
+    #
+    #    Deliberately narrow. A task naming a feature as `parent:` must appear in
+    #    that feature's `tasks:`; an issue naming one must appear in its `fixes:`
+    #    or `issues:`. Those are the two shapes this repo actually uses, and a
+    #    check that accepted any mention (`related:` counts!) would pass the drift
+    #    it exists to catch.
+    for child_id, (c_path, c_fm) in sorted(note_index.items()):
+        ctype = note_type(c_fm)
+        back_fields = {"task": ("tasks",), "issue": ("fixes", "issues")}.get(ctype)
+        if not back_fields:
+            continue
+        for parent_id in extract_ids((c_fm or {}).get("parent")):
+            if prefix_of(parent_id) != "FEAT":
+                continue
+            parent = note_index.get(parent_id)
+            if parent is None:
+                continue          # DANGLING-LINK owns the missing-note case
+            p_fm = parent[1] or {}
+            named = set()
+            for field in back_fields:
+                named.update(extract_ids(p_fm.get(field)))
+            if child_id not in named:
+                emit = emit_for("PARENT-BACKLINK", child_id)
+                emit("PARENT-BACKLINK", "%s declares parent: %s, but %s does not name it in %s; add it, or drop the parent (%s)" % (
+                    child_id, parent_id, parent_id,
+                    " / ".join("`%s:`" % f for f in back_fields),
+                    c_path.relative_to(root)))
 
     children_by_phase = {}   # PHASE id -> [(child id, child status)]
     for child_id, (_c_path, c_fm) in note_index.items():
@@ -1784,7 +3283,7 @@ def validate(root, report):
             if recorded != computed[key]:
                 report.error("METRICS", "metrics.counts.%s is %d but computed %d (run validate-docs.sh --fix-metrics)" % (key, recorded, computed[key]))
 
-    # -- independent-review fields (QUALITY.md "Independent review (different-model)")
+    # -- independent-review fields (QUALITY.md "Independent review (clean-context)")
     for coll_name, settled in sorted(REVIEW_SETTLED_STATUSES.items()):
         coll = items.get(coll_name) or {}
         if not isinstance(coll, dict):

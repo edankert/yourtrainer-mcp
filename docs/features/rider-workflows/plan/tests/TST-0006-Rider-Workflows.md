@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0006
 title: "Rider workflows suite (route/pacing/anonymise/adherence/migration/roundtrip)"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0029]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q tests/test_route.py tests/test_anonymize.py tests/test_workflows.py"
+command: "pytest -q tests/test_route.py tests/test_anonymize.py tests/test_workflows.py"
 requirements: []
 features: ["[[FEAT-0005]]"]
 issues: []

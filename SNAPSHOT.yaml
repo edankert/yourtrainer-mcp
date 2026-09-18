@@ -301,7 +301,7 @@ items:
   tests:
     TST-0001:
       title: "NP/IF/TSS + activity-inspector unit suite"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/capability-tools/plan/tests/TST-0001-Power-Metrics-And-Inspector.md"
       verifies: ["[[TASK-0021]]"]
@@ -325,37 +325,37 @@ items:
       verifies: ["[[TASK-0022]]","[[TASK-0026]]","[[TASK-0027]]","[[TASK-0028]]","[[TASK-0036]]","[[TASK-0037]]","[[TASK-0046]]","[[TASK-0047]]","[[TASK-0051]]","[[TASK-0052]]","[[TASK-0053]]","[[TASK-0054]]"]
     TST-0005:
       title: "Knowledge registry corpus + validators suite"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/format-knowledge-registry/plan/tests/TST-0005-Registry-And-Validators.md"
       verifies: ["[[TASK-0002]]","[[TASK-0003]]","[[TASK-0004]]","[[TASK-0005]]","[[TASK-0006]]","[[TASK-0007]]"]
     TST-0006:
       title: "Rider workflows suite (route/pacing/anonymise/adherence/migration/roundtrip)"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/rider-workflows/plan/tests/TST-0006-Rider-Workflows.md"
       verifies: ["[[TASK-0029]]","[[TASK-0030]]","[[TASK-0031]]","[[TASK-0032]]","[[TASK-0034]]","[[TASK-0048]]"]
     TST-0007:
       title: "Library operations suite (index/dedup/stats/best-efforts)"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/library-operations/plan/tests/TST-0007-Library-Operations.md"
       verifies: ["[[TASK-0038]]","[[TASK-0039]]","[[TASK-0040]]","[[TASK-0049]]"]
     TST-0008:
       title: "MCP conformance + health-metrics suite"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/mcp-hosting/plan/tests/TST-0008-Conformance-And-Health.md"
       verifies: ["[[TASK-0042]]","[[TASK-0017]]"]
     TST-0009:
       title: "Property-based, golden-file & performance suite"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/format-knowledge-registry/plan/tests/TST-0009-Properties-Golden-Performance.md"
       verifies: ["[[TASK-0041]]","[[TASK-0044]]"]
     TST-0010:
       title: "Docs-site generator suite"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/format-knowledge-registry/plan/tests/TST-0010-Docs-Site.md"
       verifies: ["[[TASK-0055]]"]
@@ -367,13 +367,13 @@ items:
       verifies: ["[[TASK-0020]]","[[TASK-0021]]","[[TASK-0045]]"]
     TST-0012:
       title: "Your Trainer content integration suite (library/skills/manual)"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/yourtrainer-content/plan/tests/TST-0012-Content-Integration.md"
       verifies: ["[[TASK-0059]]","[[TASK-0060]]","[[TASK-0061]]","[[TASK-0062]]"]
     TST-0013:
       title: "Statelessness / privacy invariant suite (no rider data retained)"
-      status: passing
+      status: active
       kind: automated
       path: "docs/features/mcp-hosting/plan/tests/TST-0013-Statelessness.md"
       verifies: ["[[TASK-0064]]","[[TASK-0017]]"]
@@ -429,8 +429,13 @@ metrics:
     tasks_total: 66
     tasks_done: 63
     tests_total: 15
-    tests_passing: 15
+    tests_passing: 6
     tests_failing: 0
     issues_open: 0
     issues_triage: 0
     risks_open: 4
+
+ci:
+  # One run of the whole suite on CI; every TST-* command is a subset of it
+  # (HC-009). Edwin, 2026-09-18: the pytest suites carry command:, so CI runs them.
+  suite_command: "pytest -q"

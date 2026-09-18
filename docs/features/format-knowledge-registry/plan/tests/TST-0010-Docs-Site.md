@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0010
 title: "Docs-site generator suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0055]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q tests/test_docs_site.py"
+command: "pytest -q tests/test_docs_site.py"
 requirements: []
 features: ["[[FEAT-0001]]"]
 issues: []

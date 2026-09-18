@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0007
 title: "Library operations suite (index/dedup/stats/best-efforts)"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0038]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q tests/test_library.py"
+command: "pytest -q tests/test_library.py"
 requirements: []
 features: ["[[FEAT-0006]]"]
 issues: []

@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0005
 title: "Knowledge registry corpus + validators suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0002]]"]
 scope: feature
 level: unit
 entrypoint: "pytest -q tests/test_registry.py"
+command: "pytest -q tests/test_registry.py"
 requirements: []
 features: ["[[FEAT-0001]]"]
 issues: []

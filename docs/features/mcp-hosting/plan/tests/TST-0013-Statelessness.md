@@ -2,14 +2,15 @@
 type: "[[test]]"
 id: TST-0013
 title: "Statelessness / privacy invariant suite (no rider data retained)"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-09-18
 source: ["[[TASK-0064]]"]
 scope: system
 level: unit
 entrypoint: "pytest -q tests/test_statelessness.py"
+command: "pytest -q tests/test_statelessness.py"
 features: ["[[FEAT-0002]]", "[[FEAT-0003]]"]
 tasks: ["[[TASK-0064]]", "[[TASK-0017]]"]
 artifacts: ["tests/test_statelessness.py", "docs/PRIVACY.md"]
