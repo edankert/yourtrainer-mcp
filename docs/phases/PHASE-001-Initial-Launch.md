@@ -16,8 +16,9 @@ features:
   - "[[FEAT-0004-Cycling-Capability-Tools]]"
   - "[[FEAT-0005-Cycling-Rider-Workflows]]"
   - "[[FEAT-0006-Cycling-Library-Operations]]"
+  - "[[FEAT-0007-Your-Trainer-Content-Integration]]"
 requirements: []
-tasks: []
+tasks: ["[[TASK-0001]]", "[[TASK-0002]]", "[[TASK-0003]]", "[[TASK-0004]]", "[[TASK-0005]]", "[[TASK-0006]]", "[[TASK-0007]]", "[[TASK-0008]]", "[[TASK-0009]]", "[[TASK-0010]]", "[[TASK-0011]]", "[[TASK-0012]]", "[[TASK-0013]]", "[[TASK-0014]]", "[[TASK-0015]]", "[[TASK-0016]]", "[[TASK-0017]]", "[[TASK-0018]]", "[[TASK-0019]]", "[[TASK-0020]]", "[[TASK-0021]]", "[[TASK-0022]]", "[[TASK-0023]]", "[[TASK-0024]]", "[[TASK-0025]]", "[[TASK-0026]]", "[[TASK-0027]]", "[[TASK-0028]]", "[[TASK-0029]]", "[[TASK-0030]]", "[[TASK-0031]]", "[[TASK-0032]]", "[[TASK-0033]]", "[[TASK-0034]]", "[[TASK-0035]]", "[[TASK-0036]]", "[[TASK-0037]]", "[[TASK-0038]]", "[[TASK-0039]]", "[[TASK-0040]]", "[[TASK-0041]]", "[[TASK-0042]]", "[[TASK-0043]]", "[[TASK-0044]]", "[[TASK-0045]]", "[[TASK-0046]]", "[[TASK-0047]]", "[[TASK-0048]]", "[[TASK-0049]]", "[[TASK-0050]]", "[[TASK-0051]]", "[[TASK-0052]]", "[[TASK-0053]]", "[[TASK-0054]]", "[[TASK-0055]]", "[[TASK-0056]]", "[[TASK-0057]]", "[[TASK-0058]]", "[[TASK-0059]]", "[[TASK-0060]]", "[[TASK-0061]]", "[[TASK-0062]]", "[[TASK-0063]]", "[[TASK-0064]]", "[[TASK-0065]]", "[[TASK-0066]]"]
 issues: []
 depends_on: []
 related:

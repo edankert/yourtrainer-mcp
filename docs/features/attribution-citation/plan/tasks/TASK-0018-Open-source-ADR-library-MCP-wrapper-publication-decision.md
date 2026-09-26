@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0003]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0003]]"
 ---
 
 # TASK-0018 — Open-source ADR — library + MCP wrapper publication decision

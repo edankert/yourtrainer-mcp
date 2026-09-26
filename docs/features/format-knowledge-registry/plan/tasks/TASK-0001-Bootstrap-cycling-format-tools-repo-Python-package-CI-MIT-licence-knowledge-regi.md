@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 > **Closed 2026-05-29 (CHG-20260529-01).** Package scaffolded: `pyproject.toml`

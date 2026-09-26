@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-02, [[TST-0002]]).** decompose_workout — ZWO/.ytw → structured intent; symmetric inverse of the builder, verified by roundtrip tests.

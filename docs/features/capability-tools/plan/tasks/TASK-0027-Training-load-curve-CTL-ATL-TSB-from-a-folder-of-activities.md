@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-04, [[TST-0004]]).** training_load.CTL/ATL/TSB via EWMA of daily TSS (42/7-day); densify_daily_tss fills gaps; training_load MCP tool.

@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-04, [[TST-0004]]).** analysis.peak_power_curve + best_efforts (mean-max 1s/5s/30s/1min/5min/20min/60min); surfaced in analyze_ride + inspector.

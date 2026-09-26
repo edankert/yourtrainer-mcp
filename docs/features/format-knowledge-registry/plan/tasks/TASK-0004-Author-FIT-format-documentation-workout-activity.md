@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0001]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-05, [[TST-0005]]).** specs/fit.json: binary container (header/definition/data/CRC), workout + activity messages, %FTP target convention, examples.

@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0002]]"
 ---
 
 > **In progress 2026-05-29 (CHG-20260529-08).** deploy/status/canary.py + static index.html, verified locally; hosting pending the deployed host.

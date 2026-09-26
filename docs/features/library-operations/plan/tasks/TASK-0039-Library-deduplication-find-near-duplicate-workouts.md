@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0006]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0006]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** library.find_duplicates — near-duplicate workouts by per-second power-series comparison.

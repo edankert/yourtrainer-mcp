@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-02, [[TST-0002]]).** workout_difficulty — expands prescription to a 1 Hz series and reuses the NP/IF/TSS engine + per-zone breakdown.

@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0002]]"
 ---
 
 # TASK-0009 — VPS provisioning + Caddy/nginx + Let's Encrypt for mcp.your-applications.com

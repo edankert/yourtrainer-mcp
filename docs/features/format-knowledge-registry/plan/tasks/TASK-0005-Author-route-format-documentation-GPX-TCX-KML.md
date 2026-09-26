@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-05, [[TST-0005]]).** specs/gpx.json + tcx.json + kml.json: route/activity XML formats with examples, constraints (coord order, extensions), conversion notes.

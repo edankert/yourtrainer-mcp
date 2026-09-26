@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0006]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0006]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** library.best_efforts_across_history — all-time peak-power curve across activities, with source file.

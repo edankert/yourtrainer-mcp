@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-02, [[TST-0002]]).** app_acceptance_check with a v1 constraints seed (zwift/garmin_edge/wahoo); authoritative catalogue arrives with FEAT-0001.

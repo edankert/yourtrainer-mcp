@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-02, [[TST-0002]]).** scale_workout — duration / intensity factors (FTP-rescale is a no-op since power is stored as a fraction of FTP).

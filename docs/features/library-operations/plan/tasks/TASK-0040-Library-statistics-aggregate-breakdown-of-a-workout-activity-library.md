@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0006]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0006]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** library.library_stats — aggregate counts by format/kind, total/avg duration + TSS.

@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0002]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** ADR-0005 — paths for local files, base64 for binary (FIT) in/out; no upload service (stateless).

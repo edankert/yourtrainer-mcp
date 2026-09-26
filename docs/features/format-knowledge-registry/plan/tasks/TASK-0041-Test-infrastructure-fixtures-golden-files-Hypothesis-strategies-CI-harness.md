@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-08).** Hypothesis property tests (roundtrip/FTP-independence/scale/FIT) + golden files + perf budgets; conftest fixtures + CI harness already in place.

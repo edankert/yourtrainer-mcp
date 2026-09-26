@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0005]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0005]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-06, [[TST-0006]]).** anonymize.anonymize_gpx — start/end privacy zones, optional HR strip, re-emits clean GPX with no device metadata.

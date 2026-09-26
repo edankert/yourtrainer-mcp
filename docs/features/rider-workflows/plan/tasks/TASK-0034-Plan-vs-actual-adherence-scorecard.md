@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0005]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0005]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-06, [[TST-0006]]).** adherence.adherence_scorecard — aligns actual power to planned target series; per-step deviation + overall compliance %.

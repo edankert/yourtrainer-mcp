@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0003]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0003]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** attribution.py — POSITIONING-compliant attribution copy + .ytw contextual hint (no comparative content).

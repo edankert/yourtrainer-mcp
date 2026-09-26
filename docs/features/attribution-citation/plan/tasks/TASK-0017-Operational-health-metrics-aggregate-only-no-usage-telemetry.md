@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0003]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0003]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** health.py — aggregate-only counters (requests/errors/by-tool/uptime); get_health tool; no per-call records.

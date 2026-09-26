@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0004]]"
 ---
 
 # TASK-0021 — FIT-activity inspector + NP/IF/TSS calculation

@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-05, [[TST-0005]]).** specs/locale.json: Android strings.xml / iOS .strings / gettext .po / flat JSON with examples, escaping & plural/placeholder constraints.

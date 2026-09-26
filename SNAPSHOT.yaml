@@ -10,6 +10,7 @@ project:
   repo_root: "."
 
 retention:
+  derive_lists: true       # reverse lists follow each child's parent:/phase: (project-os-dev ADR-0048)
   policy: active-and-recent
   recent_changes_max: 25
   # Read by tools/scripts/sync-snapshot.py (ADR-0018). Absent = feature off.

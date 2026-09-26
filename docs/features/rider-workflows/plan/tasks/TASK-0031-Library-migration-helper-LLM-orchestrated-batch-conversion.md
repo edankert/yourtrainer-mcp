@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0005]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0005]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-06, [[TST-0006]]).** workflows.migration_inventory — detects/groups files, flags workouts needing conversion to target; LLM does the conversion.

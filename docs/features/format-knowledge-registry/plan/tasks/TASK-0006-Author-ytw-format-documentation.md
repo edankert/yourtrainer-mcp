@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-05, [[TST-0005]]).** specs/ytw.json: the .ytw JSON format v1 documented (matches workout.py); examples + conversion notes; validate('ytw').

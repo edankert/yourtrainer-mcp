@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-04, [[TST-0004]]).** batch.batch_inspect_activities — folder/list of files → per-file summaries + aggregate totals; survives bad files.

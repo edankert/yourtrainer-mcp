@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0003]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0003]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** ADR-0004 — default output ZWO, fraction-of-FTP intensity convention, .ytw hint placement.

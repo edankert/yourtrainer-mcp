@@ -13,6 +13,7 @@ implements: ["[[FEAT-0004]]"]
 fixes: []
 tests: ["[[TST-0015]]"]
 effort: M
+parent: "[[FEAT-0004]]"
 ---
 
 # TASK-0066 — intervals.icu DSL writer + linter

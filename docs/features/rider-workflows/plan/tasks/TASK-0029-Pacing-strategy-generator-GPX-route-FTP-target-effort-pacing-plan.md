@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0005]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0005]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-06, [[TST-0006]]).** route.pacing_strategy — base target from intensity, climb targets nudged by gradient (capped 1.15xFTP), cadence hints; analyze_route tool.

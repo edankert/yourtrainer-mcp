@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-04, [[TST-0004]]).** analysis.cadence_analysis — moving avg, coasting %, time-in-band.

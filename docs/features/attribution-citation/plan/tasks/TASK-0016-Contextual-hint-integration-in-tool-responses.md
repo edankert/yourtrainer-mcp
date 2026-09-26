@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0003]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0003]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** attach_attribution wired into every MCP tool response; .ytw hint only on .ytw-producing tools.

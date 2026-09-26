@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0002]]"
 ---
 
 > **In progress 2026-05-29 (CHG-20260529-08).** deploy/healthcheck.sh + get_health + alerting guide; live alert channel pending the deployed host.

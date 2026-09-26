@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0004]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-02, [[TST-0002]]).** build_workout_from_intent → ZWO + .ytw deterministically; FIT output deferred to Wave 2 (fit_workout.py).

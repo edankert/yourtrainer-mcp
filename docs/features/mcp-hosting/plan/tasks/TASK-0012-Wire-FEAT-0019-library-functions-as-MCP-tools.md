@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: L
+parent: "[[FEAT-0002]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** All FEAT-0001 + FEAT-0004/0005/0006 library functions wired as MCP tools (31 tools total).

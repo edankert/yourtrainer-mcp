@@ -12,6 +12,7 @@ source: ["external: ../your-trainer/docs/tasks/TASK-0613-WireHistoryQueriesToMcp
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0002]]"
 ---
 
 # TASK-0065 — Activity-file tools accept `document_base64` alongside `path`

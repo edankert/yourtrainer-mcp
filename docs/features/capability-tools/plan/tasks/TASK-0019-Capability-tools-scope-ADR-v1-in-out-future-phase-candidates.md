@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0004]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0004]]"
 ---
 
 # TASK-0019 — Capability tools scope ADR (v1 in/out, future-phase candidates)

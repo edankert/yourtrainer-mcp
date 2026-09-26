@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0001]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0001]]"
 ---
 
 # TASK-0045 — Reference-value test corpus (TrainingPeaks / Intervals.icu canonical numbers)

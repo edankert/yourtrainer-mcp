@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0002]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-08).** tests/test_performance.py budget tests (catch O(n^2)/pathological regressions) + scripts/benchmark.py baseline reporter.

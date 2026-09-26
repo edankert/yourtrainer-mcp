@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0002]]"
 ---
 
 > **Done 2026-05-29 (CHG-20260529-07).** deploy/yourtrainer-mcp.service — hardened systemd unit (restart-on-failure, ProtectSystem, no writable state).

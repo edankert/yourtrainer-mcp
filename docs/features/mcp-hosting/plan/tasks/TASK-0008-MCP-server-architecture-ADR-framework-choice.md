@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: M
+parent: "[[FEAT-0002]]"
 ---
 
 # TASK-0008 — MCP server architecture ADR + framework choice

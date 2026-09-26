@@ -12,6 +12,7 @@ source: []
 implements: ["[[FEAT-0002]]"]
 fixes: []
 effort: S
+parent: "[[FEAT-0002]]"
 ---
 
 # TASK-0064 — Verify + enforce strict-statelessness
