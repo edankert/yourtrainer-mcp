@@ -23,6 +23,7 @@ This repo is the **MCP server + cycling format-tools library** maintained by the
 - Handoff/recovery: tools/instructions/HANDOFF.md
 - Hook contracts: tools/instructions/HOOKS.md
 - Testing conventions: tools/instructions/TESTING.md
+- Test runs and CI results you can watch: tools/instructions/TEST-RUNS.md
 - Product positioning (governs any rider-facing copy in tool responses + docs): `../your-trainer/docs/marketing/POSITIONING.md`
 
 ## Project-specific notes
