@@ -2,13 +2,14 @@
 type: "[[test]]"
 id: TST-0004
 title: "Training-load, ride-analytics, detection & batch suite"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-10-24
 source: ["[[TASK-0027]]"]
 scope: feature
 level: unit
+command: "pytest -q tests/test_training_load.py tests/test_analysis.py tests/test_detect.py tests/test_batch.py"
 entrypoint: "pytest -q tests/test_training_load.py tests/test_analysis.py tests/test_detect.py tests/test_batch.py"
 requirements: []
 features: ["[[FEAT-0004]]"]
@@ -16,9 +17,7 @@ issues: []
 tasks: ["[[TASK-0022]]", "[[TASK-0026]]", "[[TASK-0027]]", "[[TASK-0028]]", "[[TASK-0036]]", "[[TASK-0037]]", "[[TASK-0046]]", "[[TASK-0047]]", "[[TASK-0051]]", "[[TASK-0052]]", "[[TASK-0053]]", "[[TASK-0054]]"]
 artifacts: ["tests/test_training_load.py", "tests/test_analysis.py", "tests/test_detect.py", "tests/test_batch.py", "src/yourtrainer_mcp/training_load.py", "src/yourtrainer_mcp/analysis.py", "src/yourtrainer_mcp/detect.py", "src/yourtrainer_mcp/batch.py"]
 evidence: ["74 passed (full suite), Python 3.13.13"]
-last_run: "2026-05-29"
 related: []
-last_verified: 2026-05-29
 
 ---
 
@@ -44,3 +43,9 @@ interval auto-detection, format detection, and the batch adapter.
 
 ## Evidence
 - `74 passed in 0.98s`; ruff + mypy clean.
+
+## Verification record (2026-10-24)
+
+This note said `status: passing`, written by hand. A test that can be re-run records no verdict in its note: running the command is the verdict (ADR-0025, STATUSES.md `[[test]]`). So the status is now `active`, the run command is in `command:`, and `last_run:`, `exit_code:` and `last_verified:` are gone.
+
+Run on 2026-10-24: 28 passed.

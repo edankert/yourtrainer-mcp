@@ -2,21 +2,20 @@
 type: "[[test]]"
 id: TST-0015
 title: "intervals.icu DSL writer + linter suite (REQ-0189 byte-identical) — TASK-0066"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-06-01
-updated: 2026-08-31
+updated: 2026-10-24
 source: ["[[TASK-0066]]"]
 scope: feature
 level: unit
+command: "pytest -q tests/test_intervals_icu.py"
 entrypoint: "pytest -q tests/test_intervals_icu.py"
 features: ["[[FEAT-0004]]"]
 tasks: ["[[TASK-0066]]"]
 artifacts: ["tests/test_intervals_icu.py", "src/yourtrainer_mcp/intervals_icu.py", "src/yourtrainer_mcp/server.py"]
 evidence: ["226 passed (full suite); REQ-0189 canonical example renders byte-identically; both tools clean over the MCP client", "Re-run 2026-08-31 to clear a TEST-STALE gate: `.venv/bin/python -m pytest -q tests/test_intervals_icu.py` -> 13 passed in 1.01s. Only the declared entrypoint was run, not the full suite."]
-last_run: "2026-08-31"
 related: []
-last_verified: 2026-08-31
 
 ---
 
@@ -55,3 +54,9 @@ the linter flags the documented failure classes.
 ## Out of scope (documented)
 - DSL → workout **parsing** stays in the Your Trainer Kotlin app (offline
   tap-to-ride); a cross-repo round-trip fixture is deferred to the app side.
+
+## Verification record (2026-10-24)
+
+This note said `status: passing`, written by hand. A test that can be re-run records no verdict in its note: running the command is the verdict (ADR-0025, STATUSES.md `[[test]]`). So the status is now `active`, the run command is in `command:`, and `last_run:`, `exit_code:` and `last_verified:` are gone.
+
+Run on 2026-10-24: 13 passed.

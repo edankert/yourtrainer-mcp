@@ -2,13 +2,14 @@
 type: "[[test]]"
 id: TST-0011
 title: "Real-world FIT files + NP/IF/TSS reference corpus"
-status: passing
+status: active
 owner: user:edwin
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-10-24
 source: ["[[TASK-0045]]"]
 scope: feature
 level: unit
+command: "pytest -q tests/test_fit_real_files.py tests/test_reference_corpus.py"
 entrypoint: "pytest -q tests/test_fit_real_files.py tests/test_reference_corpus.py"
 requirements: []
 features: ["[[FEAT-0004]]"]
@@ -16,9 +17,7 @@ issues: []
 tasks: ["[[TASK-0020]]", "[[TASK-0021]]", "[[TASK-0045]]"]
 artifacts: ["tests/test_fit_real_files.py", "tests/test_reference_corpus.py", "tests/fixtures/reference_values.json", "tests/fixtures/external/"]
 evidence: ["153 passed; real ride NP 301.05 W agreed by 3 independent paths"]
-last_run: "2026-05-29"
 related: ["[[TST-0003]]"]
-last_verified: 2026-05-29
 
 ---
 
@@ -52,3 +51,9 @@ vendor-published numbers (login-gated).
 
 ## Evidence
 - `153 passed in 2.68s`; ruff + mypy clean.
+
+## Verification record (2026-10-24)
+
+This note said `status: passing`, written by hand. A test that can be re-run records no verdict in its note: running the command is the verdict (ADR-0025, STATUSES.md `[[test]]`). So the status is now `active`, the run command is in `command:`, and `last_run:`, `exit_code:` and `last_verified:` are gone.
+
+Run on 2026-10-24: 12 passed.
