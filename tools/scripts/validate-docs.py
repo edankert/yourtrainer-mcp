@@ -382,6 +382,25 @@ def _ledger_cleared(root):
     return cleared
 
 
+def _test_commands(fm):
+    """The commands that test a note: its `command:`, or each platform's in `commands:`.
+
+    `commands.<platform>` is a command CI runs on that platform
+    (project-os-dev ISS-0108), and `release-test.py` counts the check as
+    automated there. The gate has to agree, or a check CI runs on Android is
+    reported unsettled although no sheet will ever owe it (ISS-0111). An empty
+    value is skipped: CHECK-COMMANDS already reports it.
+    """
+    command = str(fm.get("command", "") or "").strip()
+    if command:
+        return [command]
+    commands = fm.get("commands")
+    if not isinstance(commands, dict):
+        return []
+    return [v.strip() for _, v in sorted(commands.items(), key=lambda kv: str(kv[0]))
+            if isinstance(v, str) and v.strip()]
+
+
 def _acceptance_is_settled(note_id, note_index, ledger_cleared=None):
     """Whether a manual test's verdict settles it (ADR-0034).
 
@@ -498,6 +517,9 @@ def _is_acceptance_test(note_id, note_index):
 #: UNCHECKABLE, not resolved and not broken: 5 of the fleet's 139 automated
 #: notes are that shape, and calling them either would be a lie in one
 #: direction or the other.
+#: TAXONOMY.md, `needs` (tests); the same tuple as run-tests.py's NEEDS.
+TEST_NEEDS = ("network", "simulator", "emulator", "device", "hardware")
+
 CMD_RESOLVES, CMD_BROKEN, CMD_UNCHECKABLE = "resolves", "broken", "uncheckable"
 _CMD_JVM_CLASS = re.compile(r"(?:--tests|class=)\s*([A-Za-z_][\w.]*\.[A-Z]\w+)")
 _CMD_JVM_SUFFIXES = (".kt", ".java")
@@ -738,6 +760,7 @@ _NON_STATUS_COLLECTIONS = frozenset({
     "TOOL_WRITTEN_FIELDS",  # frontmatter fields the tools write into old notes (ISS-0097)
     "_OPTIONAL_CITATIONS",  # files a citation may name before a repo has them (ISS-0052)
     "INDEX_COVERAGE",       # index files and the directories they list (ISS-0052)
+    "TEST_NEEDS",           # what a test's command needs beyond the commit (project-os-dev TASK-0218)
     # ADR-0037: the acceptance LEDGER's outcome vocabulary, its reason-bearing
     # subset, and how a result arrived. None is a status, and registering them
     # as one would assert the opposite of what they exist to preserve: a
@@ -4258,13 +4281,15 @@ def validate(root, report):
                         # because an acceptance check with a command: is automated
                         # (TESTING.md, "When to create", rule 3) and has no mark to
                         # settle. A manual test is still held to `passing` and freshness.
-                        if tst in note_index and has_value((note_index[tst][1] or {}).get("command")):
+                        # A per-platform `commands:` map counts the same way: CI runs
+                        # it on that platform, as `release-test.py` reads it (ISS-0111).
+                        tst_commands = _test_commands(note_index[tst][1] or {}) if tst in note_index else []
+                        if tst_commands:
                             # ...unless the command names something that no longer
                             # exists (ported from project-os-cockpit's ADR-0038):
                             # a renamed test file leaves a command that runs
                             # nothing, and nothing would say so.
-                            tst_command = str((note_index[tst][1] or {}).get("command", "") or "").strip()
-                            if resolve_command(tst_command, root) == CMD_BROKEN:
+                            if any(resolve_command(c, root) == CMD_BROKEN for c in tst_commands):
                                 promotion_emit(report, "VERIFY-COMMAND", grandfathered, item_id)(
                                     "VERIFY-COMMAND",
                                     "%s is %s but linked automated test %s has a broken command -- "
@@ -4447,6 +4472,20 @@ def validate(root, report):
                     "%s names no FEAT-* or ISS-* in covers:, so its test kind cannot be derived and it "
                     "defaults to a feature check -- name the feature it verifies, or the issue whose "
                     "fix it verifies (ADR-0039) (%s)" % (the_id, rel))
+
+        #: **What a test needs is one of a few words** (project-os-dev TASK-0218).
+        #: The pre-push run skips a note whose `needs:` meet `prepush.skip_needs`,
+        #: so a misspelt need ("netwrok") would quietly run a check that was
+        #: meant to wait for CI. The values are TAXONOMY.md's `needs` (tests).
+        needs = (fm or {}).get("needs")
+        if needs not in (None, "", []):
+            values = needs if isinstance(needs, list) else [needs]
+            unknown = [str(v) for v in values if str(v).strip().lower() not in TEST_NEEDS]
+            if unknown:
+                report.error(
+                    "TEST-NEEDS",
+                    "%s has needs: %s, which TAXONOMY.md's `needs` (tests) does not list; allowed: %s (%s)"
+                    % (the_id, ", ".join(unknown), ", ".join(TEST_NEEDS), rel))
 
         if command:
             # ADR-0025 (project-os-dev) replaces ADR-0010 here: a test that carries
